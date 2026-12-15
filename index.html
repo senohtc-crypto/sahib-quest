@@ -202,7 +202,7 @@
     <button id="arBtn" type="button">معايا في أوضتك AR</button>
     <button id="repositionBtn" type="button">قدّامي تاني</button>
   </nav>
-  <p class="hint">اسحب عشان تلف حواليا وهتشوفني من الجنب ومن ورا زي الهولوجرام، وقرّب بصابعين أو بعجلة الفأرة، وبدّل بين «صورة الأفاتار» و«شخصية 3D حقيقية» من الزرار اللي فوق.<br>
+  <p class="hint">اسحب عشان تلف حواليا وهتشوفني من الجنب ومن ورا زي الهولوجرام، والبنات كمان هولوجرام: اللي تمشي بالجنب هتشوفها من الجنب، واللي تبعد عنك هتشوفها من ورا، واللي تقرّب منك هتشوفها من قدام. قرّب بصابعين أو بعجلة الفأرة، وبدّل بين «صورة الأفاتار» و«شخصية 3D حقيقية» من الزرار اللي فوق.<br>
   على الكويست 3S: افتح الصفحة من متصفح النظارة ودوس «دخول VR» عشان تدخل الخيمة: الدراع الشمال للحركة واليمين للف وبص فوق وتحت، أو دوس «معايا في أوضتك AR» عشان أظهر أنا ونامي وهيناتا وإرزا ونيكو روبين وبوا هانكوك وساكورا ورياس وأسونا وريم معاك في أوضتك الحقيقية بالباسثرو: التريجر للسلام، والجريب للرقص، ودوسة عصاية التحكم أو زرار A/X تجيبنا قدامك تاني.</p>
 </div>
 
@@ -1281,12 +1281,17 @@ function initSahib() {
      chroma-keyed to transparent cut-outs, each in a two-piece bikini in
      her own colors and with her own height and build: tall and curvy
      Hancock and Rias, elegant Robin, athletic Erza, slender Asuna and
-     Nami, soft Hinata, petite Sakura and Rem. Like Sahib's hologram they
-     sway and breathe in the vertex shader, always yaw to face Mohamed,
-     stroll their paths around the tent, waterfall and sea, pause to
-     wave, and join the greeting and the dance. Blob shadow + hologram
-     ring at their feet; no cast shadows, so nine of them stay light on
-     the Quest GPU. */
+     Nami, soft Hinata, petite Sakura and Rem. Each girl is a multi-angle
+     hologram exactly like Sahib's: front / left-facing side / back /
+     mirrored side cut-outs on billboard planes whose opacities crossfade
+     by the angle Mohamed views her from relative to the way she faces.
+     Walking, she faces her walking direction, so strolling sideways past
+     him shows her profile, walking away shows her back, and coming
+     toward him shows her front; pausing to wave or dance she turns to
+     face him. They sway and breathe in the vertex shader, stroll their
+     paths around the tent, waterfall and sea, and join the greeting and
+     the dance. Blob shadow + hologram ring at their feet; no cast
+     shadows, so nine of them stay light on the Quest GPU. */
   var friends = [];
   var friendMats = [];
   var friendTime = { value: 0 };
@@ -1330,23 +1335,38 @@ function initSahib() {
     var group = new THREE.Group();
     var inner = new THREE.Group();
     group.add(inner);
-    var tex = new THREE.TextureLoader().load(def.src);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    var w = def.height * def.aspect;
-    var geo = new THREE.PlaneGeometry(w, def.height, 20, 28);
-    var mat = animeMaterial(tex, null, def.phase);
-    var glowMat = animeMaterial(tex, def.glow, def.phase);
-    friendMats.push(mat);
-    var mesh = new THREE.Mesh(geo, mat);
-    mesh.position.y = def.height / 2;
-    mesh.renderOrder = 3;
-    inner.add(mesh);
-    var glow = new THREE.Mesh(geo, glowMat);
-    glow.position.set(0, def.height / 2, -0.012);
-    glow.scale.set(1.05, 1.02, 1);
-    glow.renderOrder = 2;
-    inner.add(glow);
+    /* four hologram views like Sahib's: the generated side profile faces
+       left, so it is the view from her left (relative angle +90deg); the
+       mirrored copy covers her right side. Only the two views nearest
+       the viewing angle are ever visible, the rest are switched off. */
+    var views = [];
+    [
+      { src: def.src, aspect: def.aspect, angle: 0 },
+      { src: def.side, aspect: def.sideAspect, angle: Math.PI / 2 },
+      { src: def.back, aspect: def.backAspect, angle: Math.PI },
+      { src: def.side, aspect: def.sideAspect, angle: -Math.PI / 2, mirror: true }
+    ].forEach(function (vdef, vi) {
+      var tex = new THREE.TextureLoader().load(vdef.src);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      if (vdef.mirror) { tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; }
+      var geo = new THREE.PlaneGeometry(def.height * vdef.aspect, def.height, 16, 24);
+      var mat = animeMaterial(tex, null, def.phase);
+      var glowMat = animeMaterial(tex, def.glow, def.phase);
+      friendMats.push(mat);
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.position.y = def.height / 2;
+      mesh.renderOrder = 3;
+      mesh.visible = vi === 0;
+      inner.add(mesh);
+      var glow = new THREE.Mesh(geo, glowMat);
+      glow.position.set(0, def.height / 2, -0.012);
+      glow.scale.set(1.05, 1.02, 1);
+      glow.renderOrder = 2;
+      glow.visible = vi === 0;
+      inner.add(glow);
+      views.push({ mat: mat, glowMat: glowMat, mesh: mesh, glow: glow, angle: vdef.angle });
+    });
     var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.4, 28),
       new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2;
@@ -1361,37 +1381,37 @@ function initSahib() {
     ring.renderOrder = 2;
     group.add(ring);
     stage.add(group);
-    friends.push({ name: def.name, group: group, inner: inner, mat: mat, glowMat: glowMat,
+    friends.push({ name: def.name, group: group, inner: inner, views: views,
       shadow: shadow, ring: ring, path: path, speed: speed, dist: dist, dir: 1,
       walkPhase: Math.random() * 6, pauseUntil: 0,
-      nextPause: 7 + friends.length * 3.1, heading: 0, yaw: 0, phase: def.phase });
+      nextPause: 7 + friends.length * 3.1, heading: 0, facing: null, yaw: 0, phase: def.phase });
   }
   /* Nami (One Piece): turquoise bikini, straw hat, loops around the tent */
-  addFriend({ name: "نامي", src: ((window.__ANIME||{})["anime-nami.webp"]||"anime-nami.webp"), aspect: 0.400, height: 1.66, glow: 0xffa04d, phase: 0.0 },
+  addFriend({ name: "نامي", src: ((window.__ANIME||{})["anime-nami.webp"]||"anime-nami.webp"), side: ((window.__ANIME||{})["anime-nami-side.webp"]||"anime-nami-side.webp"), back: ((window.__ANIME||{})["anime-nami-back.webp"]||"anime-nami-back.webp"), aspect: 0.400, sideAspect: 0.342, backAspect: 0.422, height: 1.66, glow: 0xffa04d, phase: 0.0 },
     { type: "ellipse", cx: 0, cz: -0.6, rx: 5.9, rz: 2.7 }, 0.62, 13.5);
   /* Hinata (Naruto): lavender bikini, strolls to the waterfall pond and back */
-  addFriend({ name: "هيناتا", src: ((window.__ANIME||{})["anime-hinata.webp"]||"anime-hinata.webp"), aspect: 0.452, height: 1.60, glow: 0xb79cff, phase: 1.3 },
+  addFriend({ name: "هيناتا", src: ((window.__ANIME||{})["anime-hinata.webp"]||"anime-hinata.webp"), side: ((window.__ANIME||{})["anime-hinata-side.webp"]||"anime-hinata-side.webp"), back: ((window.__ANIME||{})["anime-hinata-back.webp"]||"anime-hinata-back.webp"), aspect: 0.452, sideAspect: 0.279, backAspect: 0.463, height: 1.60, glow: 0xb79cff, phase: 1.3 },
     { type: "line", points: [[-3.6, 2.6], [-5.4, 0.8], [-6.8, 0.1], [-7.6, 0.6]] }, 0.55, 1.2);
   /* Erza (Fairy Tail): scarlet bikini, right side toward the beach */
-  addFriend({ name: "إرزا", src: ((window.__ANIME||{})["anime-erza.webp"]||"anime-erza.webp"), aspect: 0.373, height: 1.68, glow: 0xff5f6d, phase: 2.6 },
+  addFriend({ name: "إرزا", src: ((window.__ANIME||{})["anime-erza.webp"]||"anime-erza.webp"), side: ((window.__ANIME||{})["anime-erza-side.webp"]||"anime-erza-side.webp"), back: ((window.__ANIME||{})["anime-erza-back.webp"]||"anime-erza-back.webp"), aspect: 0.373, sideAspect: 0.316, backAspect: 0.382, height: 1.68, glow: 0xff5f6d, phase: 2.6 },
     { type: "line", points: [[6.4, -2.6], [7.0, 0.6], [6.2, 3.8], [4.8, 6.4]] }, 0.66, 3.4);
   /* Nico Robin (One Piece): royal-blue bikini, wide loop around the tent */
-  addFriend({ name: "نيكو روبين", src: ((window.__ANIME||{})["anime-robin.webp"]||"anime-robin.webp"), aspect: 0.450, height: 1.72, glow: 0x5f8dff, phase: 3.9 },
+  addFriend({ name: "نيكو روبين", src: ((window.__ANIME||{})["anime-robin.webp"]||"anime-robin.webp"), side: ((window.__ANIME||{})["anime-robin-side.webp"]||"anime-robin-side.webp"), back: ((window.__ANIME||{})["anime-robin-back.webp"]||"anime-robin-back.webp"), aspect: 0.450, sideAspect: 0.366, backAspect: 0.444, height: 1.72, glow: 0x5f8dff, phase: 3.9 },
     { type: "ellipse", cx: 0, cz: 0.4, rx: 7.8, rz: 3.4 }, 0.58, 6.0);
   /* Boa Hancock (One Piece): purple bikini, tallest, promenades the shoreline */
-  addFriend({ name: "بوا هانكوك", src: ((window.__ANIME||{})["anime-hancock.webp"]||"anime-hancock.webp"), aspect: 0.494, height: 1.78, glow: 0xc77dff, phase: 5.2 },
+  addFriend({ name: "بوا هانكوك", src: ((window.__ANIME||{})["anime-hancock.webp"]||"anime-hancock.webp"), side: ((window.__ANIME||{})["anime-hancock-side.webp"]||"anime-hancock-side.webp"), back: ((window.__ANIME||{})["anime-hancock-back.webp"]||"anime-hancock-back.webp"), aspect: 0.494, sideAspect: 0.290, backAspect: 0.496, height: 1.78, glow: 0xc77dff, phase: 5.2 },
     { type: "line", points: [[-6.5, 7.8], [-3.0, 8.6], [1.0, 8.2], [4.5, 8.8], [7.0, 7.6]] }, 0.6, 2.0);
   /* Sakura (Naruto): pink bikini, petite, circles the waterfall pond */
-  addFriend({ name: "ساكورا", src: ((window.__ANIME||{})["anime-sakura.webp"]||"anime-sakura.webp"), aspect: 0.410, height: 1.52, glow: 0xff8fb3, phase: 0.7 },
+  addFriend({ name: "ساكورا", src: ((window.__ANIME||{})["anime-sakura.webp"]||"anime-sakura.webp"), side: ((window.__ANIME||{})["anime-sakura-side.webp"]||"anime-sakura-side.webp"), back: ((window.__ANIME||{})["anime-sakura-back.webp"]||"anime-sakura-back.webp"), aspect: 0.410, sideAspect: 0.208, backAspect: 0.423, height: 1.52, glow: 0xff8fb3, phase: 0.7 },
     { type: "ellipse", cx: -7.6, cz: 1.9, rx: 2.1, rz: 1.5 }, 0.64, 4.0);
   /* Rias (High School DxD): black-and-crimson bikini, curvy, left side */
-  addFriend({ name: "رياس", src: ((window.__ANIME||{})["anime-rias.webp"]||"anime-rias.webp"), aspect: 0.493, height: 1.70, glow: 0xff3d5e, phase: 2.0 },
+  addFriend({ name: "رياس", src: ((window.__ANIME||{})["anime-rias.webp"]||"anime-rias.webp"), side: ((window.__ANIME||{})["anime-rias-side.webp"]||"anime-rias-side.webp"), back: ((window.__ANIME||{})["anime-rias-back.webp"]||"anime-rias-back.webp"), aspect: 0.493, sideAspect: 0.354, backAspect: 0.425, height: 1.70, glow: 0xff3d5e, phase: 2.0 },
     { type: "line", points: [[-6.8, -4.5], [-5.2, -1.0], [-5.6, 2.5], [-4.2, 5.8]] }, 0.56, 5.0);
   /* Asuna (Sword Art Online): white-and-red bikini, slender, right-back garden */
-  addFriend({ name: "أسونا", src: ((window.__ANIME||{})["anime-asuna.webp"]||"anime-asuna.webp"), aspect: 0.358, height: 1.64, glow: 0xffd166, phase: 3.3 },
+  addFriend({ name: "أسونا", src: ((window.__ANIME||{})["anime-asuna.webp"]||"anime-asuna.webp"), side: ((window.__ANIME||{})["anime-asuna-side.webp"]||"anime-asuna-side.webp"), back: ((window.__ANIME||{})["anime-asuna-back.webp"]||"anime-asuna-back.webp"), aspect: 0.358, sideAspect: 0.313, backAspect: 0.374, height: 1.64, glow: 0xffd166, phase: 3.3 },
     { type: "ellipse", cx: 5.6, cz: -3.6, rx: 2.5, rz: 1.7 }, 0.6, 8.0);
   /* Rem (Re:Zero): sky-blue bikini, petite, front promenade by the tent */
-  addFriend({ name: "ريم", src: ((window.__ANIME||{})["anime-rem.webp"]||"anime-rem.webp"), aspect: 0.410, height: 1.50, glow: 0x6fc3ff, phase: 4.6 },
+  addFriend({ name: "ريم", src: ((window.__ANIME||{})["anime-rem.webp"]||"anime-rem.webp"), side: ((window.__ANIME||{})["anime-rem-side.webp"]||"anime-rem-side.webp"), back: ((window.__ANIME||{})["anime-rem-back.webp"]||"anime-rem-back.webp"), aspect: 0.410, sideAspect: 0.194, backAspect: 0.426, height: 1.50, glow: 0x6fc3ff, phase: 4.6 },
     { type: "line", points: [[-4.8, 4.4], [-2.2, 3.9], [0.8, 4.5], [3.2, 4.0]] }, 0.68, 1.0);
 
   /* transparent shadow catcher: in AR it lays the girls' real cast shadows
@@ -2168,10 +2188,14 @@ function initSahib() {
     stage.worldToLocal(arHeadLocal);
     return arHeadLocal;
   }
-  /* one friend's hologram motion: she always yaws to face Mohamed,
-     sways and breathes in the shader, bobs while she strolls, hops and
-     tilts to wave, and hops with a little spin-flip to dance, like
-     Sahib's own hologram */
+  /* one friend's hologram motion, like Sahib's own hologram: the planes
+     yaw to face Mohamed while the image crossfades front -> side -> back
+     by the angle he views her from relative to the way she faces. She
+     faces her walking direction while she strolls (sideways past him =
+     profile, away from him = back, toward him = front) and turns to
+     face him to wave or dance. She sways and breathes in the shader,
+     bobs while she strolls, hops and tilts to wave, and hops with a
+     little spin-flip to dance. */
   function animateFriend(f, t, dt, mode, phase, calm) {
     friendTime.value = t;
     var user = userLocalPos();
@@ -2180,11 +2204,28 @@ function initSahib() {
     f.yaw += dyaw * Math.min(1, dt * 6);
     f.inner.rotation.y = f.yaw;
     var waving = mode === "wave", dancing = mode === "dance", walking = mode === "walk";
+    /* her facing eases toward her heading (or toward Mohamed when she
+       stops to wave/dance), so turns crossfade through the side view */
+    var wantFacing = walking ? f.heading : wantYaw;
+    if (f.facing == null) f.facing = wantFacing;
+    var dfacing = ((wantFacing - f.facing) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    f.facing += dfacing * Math.min(1, dt * (walking ? 3.2 : 4.5));
+    var relYaw = ((wantYaw - f.facing) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    var glowPulse = 0.13 + Math.sin(t * 2.4 + f.phase) * 0.04;
     var k = 1 - Math.exp(-dt * 5);
-    [f.mat, f.glowMat].forEach(function (m) {
-      var u = m.userData.uniforms;
-      u.uWave.value += ((waving ? 1 : 0) - u.uWave.value) * k;
-      u.uDance.value += ((dancing ? 1 : 0) - u.uDance.value) * k;
+    f.views.forEach(function (v) {
+      var diff = ((relYaw - v.angle) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+      var w = Math.max(0, 1 - Math.abs(diff) / (Math.PI / 2));
+      w = w * w * (3 - 2 * w);
+      v.mat.opacity = w;
+      v.mesh.visible = w > 0.003;
+      v.glowMat.opacity = w * glowPulse;
+      v.glow.visible = w > 0.003;
+      [v.mat, v.glowMat].forEach(function (m) {
+        var u = m.userData.uniforms;
+        u.uWave.value += ((waving ? 1 : 0) - u.uWave.value) * k;
+        u.uDance.value += ((dancing ? 1 : 0) - u.uDance.value) * k;
+      });
     });
     var hop = 0, tilt = Math.sin(t * 0.55 + f.phase) * 0.018 * calm;
     var sx = 1, sy = 1 + Math.sin(t * 1.65 + f.phase) * 0.006 * calm;
@@ -2220,7 +2261,6 @@ function initSahib() {
     var ringPulse = 1 + Math.sin(t * 2.2 + f.phase) * 0.05;
     f.ring.scale.set(ringPulse, ringPulse, 1);
     f.ring.material.opacity = 0.24 + Math.sin(t * 2.2 + f.phase) * 0.09;
-    f.glowMat.opacity = 0.13 + Math.sin(t * 2.4 + f.phase) * 0.04;
   }
   /* AR: the anime girls stroll in a slow circle around Mohamed on his
      real floor, pause to wave at him, and join the dance when he squeezes */
@@ -2250,6 +2290,10 @@ function initSahib() {
     x = cx + Math.sin(f.arAngle) * f.arRadius;
     z = cz - Math.cos(f.arAngle) * f.arRadius;
     f.group.position.set(x, 0, z);
+    /* tangent of her circle around Mohamed = her walking direction, so
+       the hologram shows her profile as she passes and her back as she
+       walks away around him */
+    f.heading = Math.atan2(Math.cos(f.arAngle) * f.arDir, Math.sin(f.arAngle) * f.arDir);
     f.walkPhase += dt * f.arSpeed * f.arRadius * 5.2 * calm;
     animateFriend(f, t, dt, "walk", f.walkPhase, calm);
   }
