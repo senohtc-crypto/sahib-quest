@@ -173,7 +173,7 @@
 </style>
 </head>
 <body>
-<div id="scene" aria-label="مشهد ثلاثي الأبعاد: صاحب بصورة الأفاتار الأصلية واقفة في خيمة واسعة على البحر وبتتحرك، وصحباتها بيتمشوا حوالين الشلال والبحر، مع زرار للتبديل لنسختها بشخصية ثلاثية الأبعاد حقيقية"></div>
+<div id="scene" aria-label="مشهد ثلاثي الأبعاد: صاحب بصورة الأفاتار الأصلية واقفة في خيمة واسعة على البحر وبتتحرك، وصحباتها بشخصيات ثلاثية الأبعاد حقيقية بأشكال وألوان مختلفة ولبس بحر بيتمشوا حوالين الخيمة والشلال والشاطئ، مع زرار للتبديل لنسختها الـ3D بلبس الأفاتار البيج بشراشيب وعقد فيروزي"></div>
 
 <header class="hud-top">
   <h1>أهلًا يا محمد، أنا <span class="accent">صاحب</span>… في الخيمة على البحر!</h1>
@@ -222,12 +222,12 @@
   })();
 </script>
 
-<script src="three.min.js"></script>
+<script src="assets/three.min.js"></script>
 <!-- real character model data, split into 3 parts (each < 1.4 MB) so every
      published file fits GitHub's upload limit; defer keeps the 1-2-3 order -->
-<script src="character-data-1.js" defer></script>
-<script src="character-data-2.js" defer></script>
-<script src="character-data-3.js" defer></script>
+<script src="assets/character-data-1.js" defer></script>
+<script src="assets/character-data-2.js" defer></script>
+<script src="assets/character-data-3.js" defer></script>
 <script>
 function initSahib() {
   "use strict";
@@ -1471,11 +1471,23 @@ function initSahib() {
      every occurrence of the path with the whole file, duplicating it.)
      so the GitHub Pages copy carries her too. Slimmed to ~2.5 MB (WebP
      textures at most 512px, morph targets and unused clips removed;
-     Idle, Wave, both dances, Look around and Talk kept) so the exported
+     Idle, Wave, Walk, both dances, Look around and Talk kept) so the exported
      single file stays well under GitHub's per-file upload limit. She loads in the background
      while the avatar-photo hologram (the default) is already on stage;
      if loading fails, the hologram simply stays. Scale 0.97 puts the top
-     of her head at ~1.67 m, level with Mohamed's eyes. */
+     of her head at ~1.67 m, level with Mohamed's eyes.
+     Her outfit matches the avatar's: beige fringed top and short skirt
+     with side ties, a thick turquoise necklace with a diamond pendant, a
+     wide red armband, bare feet, long black wavy hair. The fringe,
+     necklace and armband are small pieces that follow her bones each
+     frame. Her three friends are SkeletonUtils clones of this same model
+     (no extra model files): non-uniform scale makes one tall and slim,
+     one short, one fuller; material tints give light / dark / tan skin
+     and blonde / black / auburn hair; solid bright top+skirt colors, a
+     waist sash, skirt fringe and a hair flower make each a different
+     beach outfit. They Walk / Wave / Dance with the model's own clips;
+     until the model loads (or if it fails) the code-drawn friends stroll
+     instead, so the scene is never empty. */
   var modelGroup = new THREE.Group();
   modelGroup.position.set(0, 0, 0.2);
   modelGroup.visible = false;        /* photo mode is the default */
@@ -1517,6 +1529,213 @@ function initSahib() {
     modelCurrent = next;
     modelCurrentName = name;
   }
+
+  /* ---------- outfit details + beach friends from the same model ---------- */
+  var mainModelRef = null, realClips = null;
+  var FRIEND_VARIANTS = [
+    /* tall + slim, light skin, blonde hair, turquoise top / coral skirt */
+    { sx: 0.85, sy: 1.05, sz: 0.85, skinRGB: [1.38, 1.16, 1.0], hairRGB: [2.7, 1.95, 0.85],
+      top: 0x12b5c9, skirt: 0xff6f61, sash: 0xffd166, fringe: 0xfff3d6,
+      necklace: 0xffd166, band: 0xff6f61, flower: 0xff5f8f },
+    /* short, dark skin, black hair, sunny yellow top / teal skirt */
+    { sx: 0.93, sy: 0.85, sz: 0.93, skinRGB: [0.4, 0.31, 0.27], hairRGB: null,
+      top: 0xffc93d, skirt: 0x0e9594, sash: 0xff6f61, fringe: 0xfff3d6,
+      necklace: 0xffffff, band: 0xffc93d, flower: 0xffd166 },
+    /* fuller, tan skin, auburn hair, magenta top / orange skirt */
+    { sx: 1.19, sy: 0.96, sz: 1.19, skinRGB: [0.88, 0.64, 0.46], hairRGB: [2.3, 0.55, 0.32],
+      top: 0xd6336c, skirt: 0xff8a3d, sash: 0x12b5c9, fringe: 0xffe3ec,
+      necklace: 0x12b5c9, band: 0xd6336c, flower: 0xffffff }
+  ];
+  function dressMaterial(m, variant, isMain) {
+    var name = m.name || "";
+    if (isMain) {
+      if (name === "Beads") { m.map = null; m.color.set(0x12b5a5); m.roughness = 0.32; }
+      else if (name === "Beaded bands") { m.map = null; m.color.set(0xc22f2f); m.roughness = 0.55; }
+      else if (name === "Tank top" || name.indexOf("mini skirt") !== -1) m.color.setRGB(1.09, 1.03, 0.94);
+      return m;
+    }
+    var c = m.clone();
+    if (name === "Skin") c.color.setRGB(variant.skinRGB[0], variant.skinRGB[1], variant.skinRGB[2]);
+    else if (name === "Hair" && variant.hairRGB) c.color.setRGB(variant.hairRGB[0], variant.hairRGB[1], variant.hairRGB[2]);
+    else if (name === "Tank top") { c.map = null; c.color.set(variant.top); c.roughness = 0.72; }
+    else if (name.indexOf("mini skirt") !== -1) { c.map = null; c.color.set(variant.skirt); c.roughness = 0.72; }
+    else if (name === "Beads") { c.map = null; c.color.set(variant.necklace); c.roughness = 0.35; }
+    else if (name === "Beaded bands") { c.map = null; c.color.set(variant.band); c.roughness = 0.55; }
+    if ("envMapIntensity" in c) c.envMapIntensity = 0.55;
+    return c;
+  }
+  function fringeRing(rx, rz, len, color, count) {
+    var g = new THREE.Group();
+    var m = mat(color, 0.92); m.side = THREE.DoubleSide;
+    var geo = new THREE.BoxGeometry(0.016, len, 0.006);
+    for (var i = 0; i < count; i++) {
+      var a = (i / count) * Math.PI * 2;
+      var strip = new THREE.Mesh(geo, m);
+      strip.position.set(Math.cos(a) * rx, -len / 2, Math.sin(a) * rz);
+      strip.rotation.y = -a + Math.PI / 2;
+      strip.rotation.x = Math.sin(a) * 0.2;
+      strip.rotation.z = -Math.cos(a) * 0.2;
+      strip.castShadow = true;
+      g.add(strip);
+    }
+    return g;
+  }
+  function sideTies(rx, color) {
+    var g = new THREE.Group();
+    var m = mat(color, 0.92); m.side = THREE.DoubleSide;
+    [-1, 1].forEach(function (side) {
+      var knot = ball(0.028, m); knot.position.set(side * rx, 0, 0); g.add(knot);
+      [-0.35, 0.3].forEach(function (tilt) {
+        var strip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.17, 0.007), m);
+        strip.position.set(side * (rx + 0.015), -0.09, tilt * 0.03);
+        strip.rotation.z = side * tilt;
+        strip.castShadow = true;
+        g.add(strip);
+      });
+    });
+    return g;
+  }
+  function necklacePiece(color, pendant) {
+    var g = new THREE.Group();
+    var m = mat(color, 0.3, 0.05, { emissive: new THREE.Color(color), emissiveIntensity: 0.14 });
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.017, 10, 28), m);
+    ring.scale.set(1, 1.22, 1); ring.rotation.x = 0.32; ring.castShadow = true;
+    g.add(ring);
+    if (pendant) {
+      var gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.038), m);
+      gem.scale.set(1, 1.4, 0.45);
+      gem.position.set(0, -0.125, 0.045);
+      gem.castShadow = true;
+      g.add(gem);
+    }
+    return g;
+  }
+  function hairFlower(color) {
+    var g = new THREE.Group();
+    var petal = mat(color, 0.65);
+    for (var i = 0; i < 5; i++) {
+      var a = (i / 5) * Math.PI * 2;
+      var p = ball(0.032, petal, 1, 0.45, 1);
+      p.position.set(Math.cos(a) * 0.04, 0, Math.sin(a) * 0.04);
+      g.add(p);
+    }
+    var center = ball(0.024, mat(0xffd166, 0.6)); center.position.y = 0.014; g.add(center);
+    g.rotation.set(0.5, 0, -0.45);
+    return g;
+  }
+  /* small outfit pieces pinned to bones: position follows the bone every
+     frame while the piece itself stays upright (armband aligns to the arm) */
+  function buildAccessories(root, model, opts) {
+    var list = [];
+    var w = opts.width;   /* width scale vs the main girl, for ring radii */
+    function bone(name) { return model.getObjectByName(name); }
+    function pin(obj, boneName, offset, boneBName, dist) {
+      if (!bone(boneName)) return;
+      root.add(obj);
+      list.push({ obj: obj, bone: bone(boneName), boneB: boneBName ? bone(boneBName) : null,
+        offset: offset || new THREE.Vector3(), dist: dist || 0 });
+    }
+    if (opts.topFringe)
+      pin(fringeRing(0.172 * w, 0.122 * w, 0.1, opts.topFringe, 30), "Spine1", new THREE.Vector3(0, 0.035, 0.005));
+    pin(fringeRing(0.208 * w, 0.148 * w, 0.12, opts.skirtFringe, 34), "Hips", new THREE.Vector3(0, -0.135, 0.005));
+    if (opts.ties)
+      pin(sideTies(0.21 * w, opts.ties), "Hips", new THREE.Vector3(0, -0.03, 0.005));
+    if (opts.sash) {
+      var sash = new THREE.Mesh(new THREE.TorusGeometry(0.192 * w, 0.03, 10, 32), mat(opts.sash, 0.8));
+      sash.rotation.x = Math.PI / 2; sash.scale.set(1, 0.74, 1); sash.castShadow = true;
+      pin(sash, "Hips", new THREE.Vector3(0, 0.015, 0.005));
+    }
+    pin(necklacePiece(opts.necklace, opts.pendant), "Neck", new THREE.Vector3(0, -0.085, 0.088));
+    var band = new THREE.Mesh(new THREE.TorusGeometry(0.06 * w, 0.026, 10, 24), mat(opts.band, 0.6));
+    band.castShadow = true;
+    pin(band, "LeftArm", null, "LeftForeArm", 0.1);
+    if (opts.flower)
+      pin(hairFlower(opts.flower), "Head", new THREE.Vector3(0.115 * w, 0.1, 0.03));
+    return list;
+  }
+  var _accA = new THREE.Vector3(), _accB = new THREE.Vector3(), _accDir = new THREE.Vector3();
+  var _accZ = new THREE.Vector3(0, 0, 1);
+  function updateAccessories(list, root) {
+    if (!list || !list.length) return;
+    root.updateWorldMatrix(true, false);   /* root only: bones update their own chains */
+    list.forEach(function (it) {
+      it.bone.getWorldPosition(_accA);
+      root.worldToLocal(_accA);
+      if (it.boneB) {
+        it.boneB.getWorldPosition(_accB);
+        root.worldToLocal(_accB);
+        _accDir.copy(_accB).sub(_accA).normalize();
+        it.obj.position.copy(_accA).addScaledVector(_accDir, it.dist);
+        it.obj.quaternion.setFromUnitVectors(_accZ, _accDir);
+      } else {
+        it.obj.position.copy(_accA).add(it.offset);
+      }
+    });
+  }
+  var mainAccessories = [];
+  function createRealFriends() {
+    if (!mainModelRef || !realClips || typeof friends === "undefined") return;
+    friends.forEach(function (f, i) {
+      if (f.real) return;
+      var variant = FRIEND_VARIANTS[i % FRIEND_VARIANTS.length];
+      var clone = THREE.SkeletonUtils.clone(mainModelRef);
+      clone.scale.set(variant.sx, variant.sy, variant.sz);
+      clone.traverse(function (obj) {
+        if (!obj.isMesh) return;
+        obj.castShadow = true; obj.receiveShadow = false; obj.frustumCulled = false;
+        obj.material = Array.isArray(obj.material)
+          ? obj.material.map(function (m) { return dressMaterial(m, variant, false); })
+          : dressMaterial(obj.material, variant, false);
+      });
+      var group = new THREE.Group();
+      group.add(clone);
+      var blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28),
+        new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
+      blob.rotation.x = -Math.PI / 2; blob.position.y = 0.045; blob.scale.set(1.15, 0.85, 1);
+      group.add(blob);
+      group.position.copy(f.rig.group.position);
+      group.rotation.y = f.heading;
+      stage.add(group);
+      var mixer = new THREE.AnimationMixer(clone);
+      var actions = {};
+      realClips.forEach(function (clip) { actions[clip.name] = mixer.clipAction(clip); });
+      f.real = { group: group, mixer: mixer, actions: actions, current: null, currentName: "",
+        blob: blob, accessories: buildAccessories(group, clone, {
+          width: variant.sx / 0.97, skirtFringe: variant.fringe, sash: variant.sash,
+          necklace: variant.necklace, pendant: false, band: variant.band, flower: variant.flower }) };
+      /* blob shadows carry the friends; cast shadows stay Sahib's alone,
+         so four skinned models stay light on the Quest GPU */
+      group.traverse(function (obj) { if (obj.isMesh) obj.castShadow = false; });
+      f.danceClip = i % 2 ? "Dance (party bounce)" : "Dance (groove)";
+      f.rig.group.visible = false;   /* the real model takes her place */
+    });
+  }
+  function realFriendPlay(f, name, once) {
+    var r = f.real;
+    if (!r || !r.actions[name]) return;
+    if (r.currentName === name && r.current) return;
+    var next = r.actions[name];
+    next.reset();
+    next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+    next.clampWhenFinished = !!once;
+    next.setEffectiveTimeScale(name === "Walk" ? Math.max(0.7, f.speed / 0.62) : 1);
+    next.setEffectiveWeight(1);
+    next.fadeIn(0.3);
+    next.play();
+    if (r.current && r.current !== next) r.current.fadeOut(0.3);
+    r.current = next; r.currentName = name;
+  }
+  /* one entry point for friend motion: real-model clip when she has
+     loaded, the code-drawn rig until then (or if loading failed) */
+  function animateFriend(f, t, dt, mode, phase, calm) {
+    if (!f.real) { animateGirl(f.rig, t, dt, mode, phase, calm); return; }
+    f.real.group.position.copy(f.rig.group.position);
+    f.real.group.rotation.y = f.heading;
+    realFriendPlay(f, mode === "walk" ? "Walk" : mode === "wave" ? "Wave" : f.danceClip, mode === "wave");
+    f.real.mixer.update(dt * (reduced ? 0.5 : 1));
+    f.real.blob.material.opacity = arActive ? 0.45 : 0.3;
+    updateAccessories(f.real.accessories, f.real.group);
+  }
   function onModelLoaded(gltf) {
     var model = gltf.scene;
     model.scale.setScalar(0.97);
@@ -1528,11 +1747,18 @@ function initSahib() {
       var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       mats.forEach(function (m) {
         if (!m) return;
+        dressMaterial(m, null, true);   /* avatar outfit: beige, turquoise beads, red bands */
         if (m.transparent) m.depthWrite = false;
         if ("envMapIntensity" in m) m.envMapIntensity = 0.55;
       });
     });
     modelGroup.add(model);
+    mainModelRef = model;
+    realClips = gltf.animations;
+    mainAccessories = buildAccessories(modelGroup, model, {
+      width: 1, topFringe: 0xe3d0ac, skirtFringe: 0xe3d0ac, ties: 0xd9c096,
+      necklace: 0x12b5a5, pendant: true, band: 0xc22f2f });
+    createRealFriends();   /* same model, three beach looks, takes over from the drawn rigs */
     modelMixer = new THREE.AnimationMixer(model);
     gltf.animations.forEach(function (clip) {
       modelActions[clip.name] = modelMixer.clipAction(clip);
@@ -1546,7 +1772,7 @@ function initSahib() {
       }
     });
     modelReady = true;
-    setModelStatus("الشخصية الـ3D الحقيقية جاهزة، بدّل لها من الزرار اللي تحت", "ready", true);
+    setModelStatus("الشخصية الـ3D بلبس الأفاتار وصحباتها بلبس البحر جاهزين، بدّل لها من الزرار اللي تحت", "ready", true);
     modelPlay("Idle", false);
     nextIdleVariantAt = elapsed + 11;
     if (modelPending) {
@@ -1596,6 +1822,7 @@ function initSahib() {
       nextIdleVariantAt = t + 18 + Math.random() * 10;
     }
     modelMixer.update(dt * (reduced ? 0.5 : 1));
+    updateAccessories(mainAccessories, modelGroup);
     modelBlobShadow.material.opacity = arActive ? 0.45 : 0.3;
   }
 
@@ -1895,7 +2122,7 @@ function initSahib() {
     if (announce) {
       say(photo
         ? "دي أنا بصورة الأفاتار الأصلية يا محمد، هولوجرام متعدد الزوايا… لف حواليا وهتشوفني من الجنب ومن ورا، وأنا بتمايل وأتنفس وشعري بيطير."
-        : "ودي أنا بشخصية 3D حقيقية يا محمد… موديل منحوت بهيكل وحركات، لف حواليا من قدام وجنب وورا، وسلّم عليّا أو خلّيني أرقص.");
+        : "ودي أنا بشخصية 3D حقيقية يا محمد… نفس لبس الأفاتار: بيج بشراشيب وعقد فيروزي وشريط أحمر على دراعي، وصحباتي حوالينا بأشكال وألوان مختلفة ولبس بحر. لف حوالينا وسلّم عليّا أو خلّينا نرقص.");
       chirp([740, 988, 1175]);
       if (!photo) { modelWaveDone = false; modelPlay("Wave", true); }
     }
@@ -2690,19 +2917,19 @@ function initSahib() {
     var faceUser = Math.atan2(user.x - x, user.z - z);
     if (t < danceUntil) {
       turnToward(f, faceUser, dt, 3.4);
-      animateGirl(rig, t, dt, "dance", Math.max(0, t - danceStart) + f.arRadius, calm);
+      animateFriend(f, t, dt, "dance", Math.max(0, t - danceStart) + f.arRadius, calm);
       return;
     }
     if (t < waveUntil || t < f.pauseUntil) {
       turnToward(f, faceUser, dt, 3.0);
-      animateGirl(rig, t, dt, "wave", f.walkPhase, calm);
+      animateFriend(f, t, dt, "wave", f.walkPhase, calm);
       return;
     }
     if (t > f.nextPause) {
       f.pauseUntil = t + 2.8;
       f.nextPause = t + 12 + Math.random() * 7;
       turnToward(f, faceUser, dt, 3.0);
-      animateGirl(rig, t, dt, "wave", f.walkPhase, calm);
+      animateFriend(f, t, dt, "wave", f.walkPhase, calm);
       return;
     }
     f.arAngle += f.arDir * f.arSpeed * dt * calm;
@@ -2712,23 +2939,30 @@ function initSahib() {
     var tangent = Math.atan2(Math.cos(f.arAngle) * f.arDir, Math.sin(f.arAngle) * f.arDir);
     turnToward(f, tangent, dt, 3.2);
     f.walkPhase += dt * f.arSpeed * f.arRadius * 5.2 * calm;
-    animateGirl(rig, t, dt, "walk", f.walkPhase, calm);
+    animateFriend(f, t, dt, "walk", f.walkPhase, calm);
   }
   function updateFriend(f, t, dt, calm) {
     if (arActive) { updateFriendAR(f, t, dt, calm); return; }
     var rig = f.rig;
+    if (t < danceUntil || t < waveUntil) {
+      /* the whole beach crew joins Sahib's greeting / dance, facing the tent */
+      var faceC = Math.atan2(0 - rig.group.position.x, 0.2 - rig.group.position.z);
+      turnToward(f, faceC, dt, 3.0);
+      animateFriend(f, t, dt, t < danceUntil ? "dance" : "wave", f.walkPhase, calm);
+      return;
+    }
     if (t < f.pauseUntil) {
       var faceTent = Math.atan2(0 - rig.group.position.x, 0.2 - rig.group.position.z);
       var dh2 = ((faceTent - f.heading) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
       f.heading += dh2 * Math.min(1, dt * 2.6);
       rig.group.rotation.y = f.heading;
-      animateGirl(rig, t, dt, "wave", f.walkPhase, calm);
+      animateFriend(f, t, dt, "wave", f.walkPhase, calm);
       return;
     }
     if (t > f.nextPause) {
       f.pauseUntil = t + 2.8;
       f.nextPause = t + 13 + Math.random() * 7;
-      animateGirl(rig, t, dt, "wave", f.walkPhase, calm);
+      animateFriend(f, t, dt, "wave", f.walkPhase, calm);
       return;
     }
     f.dist += f.dir * f.speed * dt * calm;
@@ -2744,7 +2978,7 @@ function initSahib() {
     f.heading += dh * Math.min(1, dt * 3.2);
     rig.group.rotation.y = f.heading;
     f.walkPhase += dt * f.speed * 3.6 * calm;
-    animateGirl(rig, t, dt, "walk", f.walkPhase, calm);
+    animateFriend(f, t, dt, "walk", f.walkPhase, calm);
   }
 
   /* ---------- main loop ---------- */
