@@ -173,11 +173,11 @@
 </style>
 </head>
 <body>
-<div id="scene" aria-label="مشهد ثلاثي الأبعاد: صاحب بصورة الأفاتار الأصلية واقفة في خيمة واسعة على البحر وبتتحرك، وصحباتها بشخصيات ثلاثية الأبعاد حقيقية بأشكال وألوان مختلفة ولبس بحر بيتمشوا حوالين الخيمة والشلال والشاطئ، مع زرار للتبديل لنسختها الـ3D الحقيقية شبه صورة الأفاتار باللبس البيج بشراشيب والعقد الفيروزي والشريط الأحمر"></div>
+<div id="scene" aria-label="مشهد ثلاثي الأبعاد: صاحب بصورة الأفاتار الأصلية واقفة في خيمة واسعة على البحر وبتتحرك، وحواليها شخصيات أنمي مشهورة بملابس بحر: نامي وهيناتا وإرزا ونيكو روبين وبوا هانكوك وساكورا ورياس وأسونا وريم، هولوجرام بيتمشوا حوالين الخيمة والشلال والشاطئ ويسلّموا ويرقصوا، مع زرار للتبديل لنسختها الـ3D الحقيقية شبه صورة الأفاتار باللبس البيج بشراشيب والعقد الفيروزي والشريط الأحمر"></div>
 
 <header class="hud-top">
   <h1>أهلًا يا محمد، أنا <span class="accent">صاحب</span>… في الخيمة على البحر!</h1>
-  <div class="bubble" id="bubble" role="status" aria-live="polite">دي أنا بصورة الأفاتار الأصلية يا محمد، هولوجرام متعدد الزوايا واقفة معاك في الخيمة وبتتمايل وتتنفس. لف حواليا أو دوس «من الجنب» و«من ورا» وهتشوفني من كل جهة، وبدّل لنسختي الـ3D الحقيقية من الزرار اللي تحت.</div>
+  <div class="bubble" id="bubble" role="status" aria-live="polite">دي أنا بصورة الأفاتار الأصلية يا محمد، هولوجرام متعدد الزوايا واقفة معاك في الخيمة وبتتمايل وتتنفس. لف حواليا أو دوس «من الجنب» و«من ورا» وهتشوفني من كل جهة، وبدّل لنسختي الـ3D الحقيقية من الزرار اللي تحت. وحوالينا نامي وهيناتا وإرزا ونيكو روبين وبوا هانكوك وساكورا ورياس وأسونا وريم بملابس البحر بيتمشوا حوالين الخيمة والشلال والبحر.</div>
 </header>
 
 <div class="hud-bottom">
@@ -203,7 +203,7 @@
     <button id="repositionBtn" type="button">قدّامي تاني</button>
   </nav>
   <p class="hint">اسحب عشان تلف حواليا وهتشوفني من الجنب ومن ورا زي الهولوجرام، وقرّب بصابعين أو بعجلة الفأرة، وبدّل بين «صورة الأفاتار» و«شخصية 3D حقيقية» من الزرار اللي فوق.<br>
-  على الكويست 3S: افتح الصفحة من متصفح النظارة ودوس «دخول VR» عشان تدخل الخيمة: الدراع الشمال للحركة واليمين للف وبص فوق وتحت، أو دوس «معايا في أوضتك AR» عشان أظهر أنا وصحباتي معاك في أوضتك الحقيقية بالباسثرو: التريجر للسلام، والجريب للرقص، ودوسة عصاية التحكم أو زرار A/X تجيبنا قدامك تاني.</p>
+  على الكويست 3S: افتح الصفحة من متصفح النظارة ودوس «دخول VR» عشان تدخل الخيمة: الدراع الشمال للحركة واليمين للف وبص فوق وتحت، أو دوس «معايا في أوضتك AR» عشان أظهر أنا ونامي وهيناتا وإرزا ونيكو روبين وبوا هانكوك وساكورا ورياس وأسونا وريم معاك في أوضتك الحقيقية بالباسثرو: التريجر للسلام، والجريب للرقص، ودوسة عصاية التحكم أو زرار A/X تجيبنا قدامك تاني.</p>
 </div>
 
 <button id="uiToggle" type="button" aria-pressed="false" aria-label="إخفاء واجهة التحكم">إخفاء الواجهة</button>
@@ -222,16 +222,13 @@
   })();
 </script>
 
+<script src="anime-data-1.js"></script>
+<script src="anime-data-2.js"></script>
 <script src="three.min.js"></script>
-<!-- model data, split into parts (each < 1.4 MB) so every published file
-     fits GitHub's upload limit; defer keeps the load order: the v2 avatar
-     model (main character) first, then the older character model that her
-     three friends are cloned from -->
+<!-- main character model data, split into parts (each < 1.4 MB) so every
+     published file fits GitHub's upload limit -->
 <script src="avatar-data-1.js" defer></script>
 <script src="avatar-data-2.js" defer></script>
-<script src="character-data-1.js" defer></script>
-<script src="character-data-2.js" defer></script>
-<script src="character-data-3.js" defer></script>
 <script>
 function initSahib() {
   "use strict";
@@ -418,41 +415,6 @@ function initSahib() {
     ctx.globalAlpha = 1;
   }
 
-  /* smooth tapered tube along a curve: flowing hair strands instead of stacked capsules */
-  function taperedTube(points, radii, material, tubularSegs, radialSegs) {
-    var curve = new THREE.CatmullRomCurve3(points.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
-    tubularSegs = tubularSegs || 26; radialSegs = radialSegs || 10;
-    var frames = curve.computeFrenetFrames(tubularSegs, false);
-    var pos = [], norm = [], uv = [], idx = [];
-    for (var i = 0; i <= tubularSegs; i++) {
-      var t = i / tubularSegs;
-      var pt = curve.getPointAt(t);
-      var fi = t * (radii.length - 1), i0 = Math.floor(fi), fr = fi - i0;
-      var r = radii[i0] * (1 - fr) + radii[Math.min(i0 + 1, radii.length - 1)] * fr;
-      var N = frames.normals[i], B = frames.binormals[i];
-      for (var j = 0; j <= radialSegs; j++) {
-        var a = (j / radialSegs) * Math.PI * 2;
-        var sin = Math.sin(a), cos = Math.cos(a);
-        var nx = cos * N.x + sin * B.x, ny = cos * N.y + sin * B.y, nz = cos * N.z + sin * B.z;
-        pos.push(pt.x + r * nx, pt.y + r * ny, pt.z + r * nz);
-        norm.push(nx, ny, nz);
-        uv.push(j / radialSegs, t);
-      }
-    }
-    for (var a2 = 0; a2 < tubularSegs; a2++) for (var b2 = 0; b2 < radialSegs; b2++) {
-      var p0 = a2 * (radialSegs + 1) + b2, p1 = p0 + radialSegs + 1;
-      idx.push(p0, p1, p0 + 1, p1, p1 + 1, p0 + 1);
-    }
-    var geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
-    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-    geo.setIndex(idx);
-    geo.name = "hairTube";
-    var mesh = new THREE.Mesh(geo, material);
-    mesh.castShadow = true;
-    return mesh;
-  }
   /* feathered palm-frond texture with alpha-cut leaflets */
   var frondTex = (function () {
     var c = document.createElement("canvas"); c.width = 256; c.height = 128;
@@ -998,477 +960,28 @@ function initSahib() {
     obj.castShadow = keep;
   });
 
-  /* ---------- avatar builder: main girl + her friends, same style, different looks ---------- */
-  function makeGirl(o) {
-    var rig = { fringeStrips: [], hairLocks: [] };
-    var group = new THREE.Group(); rig.group = group;
-    var bodyG = new THREE.Group(); group.add(bodyG); rig.bodyG = bodyG;
-    var skin = o.detail ? new THREE.MeshPhysicalMaterial({
-      color: o.skin, roughness: 0.46, metalness: 0,
-      sheen: 0.4, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffb08a),
-      clearcoat: 0.1, clearcoatRoughness: 0.65
-    }) : mat(o.skin, 0.52);
-    var skinShade = mat(o.skinShade, 0.6);
-    var hairMat = o.detail ? new THREE.MeshPhysicalMaterial({
-      color: o.hair, roughness: 0.3, metalness: 0,
-      sheen: 1, sheenRoughness: 0.38, sheenColor: new THREE.Color(o.hairHi),
-      clearcoat: 0.55, clearcoatRoughness: 0.32
-    }) : mat(o.hair, 0.34, 0.05, { emissive: new THREE.Color(0x0a1024), emissiveIntensity: 0.3 });
-    var hairHiMat = o.detail ? new THREE.MeshPhysicalMaterial({
-      color: o.hairHi, roughness: 0.26, metalness: 0,
-      sheen: 1, sheenRoughness: 0.32, sheenColor: new THREE.Color(o.hairHi),
-      clearcoat: 0.65, clearcoatRoughness: 0.28
-    }) : mat(o.hairHi, 0.3, 0.05, { emissive: new THREE.Color(0x101a33), emissiveIntensity: 0.35 });
-    var suedeTex = canvasTex(256, 256, function (ctx, w, h) {
-      ctx.fillStyle = "#f7efdd"; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(160,128,88,.18)"; ctx.lineWidth = 1;
-      for (var i = 0; i <= w; i += 5) {
-        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
-      }
-      ctx.fillStyle = "rgba(150,105,60,.2)";
-      for (var dx = 0; dx < 8; dx++) for (var dy = 0; dy < 8; dy++) {
-        var cx = dx * 32 + 16, cy = dy * 32 + 16;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - 6); ctx.lineTo(cx + 5, cy); ctx.lineTo(cx, cy + 6); ctx.lineTo(cx - 5, cy);
-        ctx.closePath(); ctx.fill();
-      }
-      speckle(ctx, w, h, ["#e8d8b8", "#ffffff"], 400, 3);
-    }, 3, 2);
-    var suede = mat(o.outfit, 0.92, 0, { map: suedeTex });
-    var suedeDark = mat(o.outfitDark, 0.9, 0, { map: suedeTex });
-    var fringeMat = mat(o.fringe, 0.95);
-    var necklaceMat = mat(o.necklace, 0.28, 0.45, { emissive: new THREE.Color(o.necklace), emissiveIntensity: 0.22 });
-    var detail = o.detail;
-
-    function lathe(points, material, zScale) {
-      var pts = points.map(function (p) { return new THREE.Vector2(p[0], p[1]); });
-      var mesh = new THREE.Mesh(new THREE.LatheGeometry(pts, detail ? 44 : 32), material);
-      mesh.scale.z = zScale || 1;
-      mesh.castShadow = true; mesh.receiveShadow = true;
-      return mesh;
-    }
-    function lock(parent, points, radii, material) {
-      var g = new THREE.Group(); parent.add(g);
-      var tube = taperedTube(points, radii, material, detail ? 34 : 20, detail ? 12 : 10);
-      g.add(tube);
-      if (!detail) {
-        var tip = ball(radii[radii.length - 1], material);
-        var last = points[points.length - 1];
-        tip.position.set(last[0], last[1], last[2]);
-        g.add(tip);
-      }
-      return g;
-    }
-    function fringe(parent, y, rx, rz, count, len) {
-      var geo = new THREE.BoxGeometry(detail ? 0.015 : 0.021, 1, detail ? 0.006 : 0.009);
-      geo.translate(0, -0.5, 0);
-      for (var i = 0; i < count; i++) {
-        var a = (i / count) * Math.PI * 2;
-        var strip = new THREE.Mesh(geo, i % 2 ? fringeMat : suede);
-        strip.position.set(Math.sin(a) * rx, y, Math.cos(a) * rz);
-        strip.rotation.order = "YXZ";
-        strip.rotation.y = a;
-        var tilt = -0.16 - (i % 3) * 0.03;
-        strip.rotation.x = tilt;
-        strip.scale.y = len * (0.9 + (i % 4) * 0.07);
-        parent.add(strip);
-        rig.fringeStrips.push({ mesh: strip, baseTilt: tilt, phase: i * 0.55 });
-      }
-    }
-
-    /* legs (bare feet) */
-    function makeLeg(side) {
-      var hip = new THREE.Group(); hip.position.set((detail ? 0.112 : 0.105) * side, 0.96, 0); bodyG.add(hip);
-      var knee = new THREE.Group(); knee.position.y = -0.44; hip.add(knee);
-      if (detail) {
-        /* sculpted thigh -> knee -> calf -> ankle: tapered tubes with elongated
-           blends, so no spherical "mecano" joints show anywhere */
-        hip.add(taperedTube(
-          [[0, 0.05, 0], [0.006 * side, -0.16, 0.014], [0.002 * side, -0.32, 0.01], [0, -0.45, 0.002]],
-          [0.112, 0.1, 0.078, 0.064], skin, 24, 16));
-        var kneeBlend = ball(0.063, skin, 0.94, 1.3, 0.96); kneeBlend.position.y = -0.01; knee.add(kneeBlend);
-        knee.add(taperedTube(
-          [[0, 0.02, -0.004], [0, -0.13, -0.026], [0, -0.28, -0.014], [0, -0.42, -0.002]],
-          [0.062, 0.06, 0.042, 0.031], skin, 24, 16));
-        var ankleBlend = ball(0.033, skin, 0.9, 1.25, 0.92); ankleBlend.position.y = -0.44; knee.add(ankleBlend);
-        var footTop = ball(0.052, skin, 0.8, 0.44, 2.0); footTop.position.set(0, -0.494, 0.052); knee.add(footTop);
-        var heel = ball(0.04, skin, 0.85, 0.62, 0.9); heel.position.set(0, -0.497, -0.028); knee.add(heel);
-        [-0.03, -0.015, 0, 0.015, 0.029].forEach(function (ox, ti) {
-          var toe = ball(0.0145 - Math.abs(ti - 1) * 0.0018, skin, 0.92, 0.6, 1.5);
-          toe.position.set(ox, -0.503, 0.152 - Math.abs(ti - 1) * 0.006); knee.add(toe);
-        });
-      } else {
-        var thigh = capsule(0.088, 0.27, skin); thigh.position.y = -0.22; hip.add(thigh);
-        knee.add(ball(0.06, skin, 1, 0.9, 1));
-        var calf = capsule(0.056, 0.26, skin); calf.position.y = -0.2; knee.add(calf);
-        var ankle = ball(0.04, skin); ankle.position.y = -0.43; knee.add(ankle);
-        var foot = rbox(0.085, 0.045, 0.21, 0.02, skin); foot.position.set(0, -0.475, 0.045); knee.add(foot);
-        var toes = ball(0.036, skin, 1.15, 0.55, 1); toes.position.set(0, -0.482, 0.15); knee.add(toes);
-      }
-      hip.rotation.z = side * 0.035;
-      return { hip: hip, knee: knee, side: side };
-    }
-    rig.legL = makeLeg(1); rig.legR = makeLeg(-1);
-
-    /* torso: hips -> waist -> chest, skin midriff showing */
-    bodyG.add(lathe(detail ? [
-      [0.085, 0.865], [0.155, 0.905], [0.2, 0.955], [0.222, 1.015], [0.206, 1.06],
-      [0.168, 1.1], [0.14, 1.145], [0.138, 1.19], [0.152, 1.235], [0.176, 1.29],
-      [0.196, 1.345], [0.188, 1.39], [0.158, 1.428], [0.116, 1.468], [0.07, 1.495]
-    ] : [
-      [0.085, 0.87], [0.145, 0.915], [0.178, 0.965], [0.19, 1.02], [0.176, 1.065],
-      [0.15, 1.105], [0.133, 1.15], [0.136, 1.195], [0.15, 1.24], [0.17, 1.295],
-      [0.183, 1.35], [0.176, 1.39], [0.15, 1.43], [0.112, 1.47], [0.068, 1.495]
-    ], skin, 0.76));
-    var shoulders = ball(0.11, skin, detail ? 1.62 : 1.75, 0.52, 0.8); shoulders.position.y = 1.445; bodyG.add(shoulders);
-    var neck = new THREE.Mesh(new THREE.CylinderGeometry(detail ? 0.04 : 0.044, detail ? 0.05 : 0.052, 0.17, 18), skin);
-    neck.position.y = 1.52; neck.castShadow = true; bodyG.add(neck);
-    if (detail) {
-      var navel = ball(0.012, skinShade, 0.8, 1.2, 0.4); navel.position.set(0, 1.13, 0.108); bodyG.add(navel);
-    }
-
-    /* fringed top */
-    var topG = new THREE.Group(); bodyG.add(topG); rig.topG = topG;
-    topG.add(lathe(detail ? [[0.18, 1.262], [0.214, 1.33], [0.21, 1.39], [0.17, 1.438]] : [[0.172, 1.262], [0.2, 1.33], [0.196, 1.39], [0.163, 1.438]], suede, 0.78));
-    [-1, 1].forEach(function (side) {
-      var bust = ball(detail ? 0.092 : 0.082, suede, 1, 0.88, detail ? 0.68 : 0.62);
-      bust.position.set((detail ? 0.084 : 0.082) * side, 1.338, detail ? 0.1 : 0.088); topG.add(bust);
-      var strap = capsule(detail ? 0.009 : 0.016, 0.13, suedeDark);
-      strap.position.set(0.105 * side, 1.475, 0.01); strap.rotation.x = 1.25; topG.add(strap);
-    });
-
-    /* fringed wrap skirt */
-    var skirtG = new THREE.Group(); bodyG.add(skirtG); rig.skirtG = skirtG;
-    var skirtMat = mat(o.outfit, 0.92, 0, { map: suedeTex }); skirtMat.side = THREE.DoubleSide;
-    if (detail) {
-      /* the avatar's own fringed brief, tied at the sides */
-      skirtG.add(lathe([[0.192, 1.07], [0.214, 1.005], [0.222, 0.945], [0.2, 0.895]], skirtMat, 0.8));
-      var waistband = new THREE.Mesh(new THREE.TorusGeometry(0.192, 0.011, 12, 44), suede);
-      waistband.rotation.x = Math.PI / 2; waistband.position.y = 1.068; waistband.scale.set(1, 0.8, 1);
-      waistband.castShadow = true; skirtG.add(waistband);
-      [-1, 1].forEach(function (side) {
-        var knot = ball(0.02, suedeDark, 1, 0.8, 0.8);
-        knot.position.set(0.218 * side, 1.03, 0.02); skirtG.add(knot);
-        [0.05, -0.04].forEach(function (tilt) {
-          var tieCord = capsule(0.006, 0.09, suedeDark);
-          tieCord.position.set(0.228 * side, 0.965, 0.02 + tilt);
-          tieCord.rotation.z = side * (0.25 + tilt);
-          skirtG.add(tieCord);
-        });
-      });
-    } else {
-      skirtG.add(lathe([[0.178, 1.065], [0.2, 0.99], [0.212, 0.925], [0.196, 0.875]], skirtMat, 0.8));
-      var waistband2 = new THREE.Mesh(new THREE.TorusGeometry(0.178, 0.014, 12, 40), suedeDark);
-      waistband2.rotation.x = Math.PI / 2; waistband2.position.y = 1.06; waistband2.scale.set(1, 0.8, 1);
-      waistband2.castShadow = true; skirtG.add(waistband2);
-    }
-
-    /* arms (optional armband tattoo) */
-    function makeArm(side, bandColor) {
-      var shoulder = new THREE.Group(); shoulder.position.set((detail ? 0.208 : 0.215) * side, 1.415, 0); bodyG.add(shoulder);
-      if (detail) {
-        var delt = ball(0.07, skin, 0.95, 1.3, 0.95); delt.position.y = -0.03; shoulder.add(delt);
-        shoulder.add(taperedTube(
-          [[0, 0.03, 0], [0.004 * side, -0.13, 0.006], [0, -0.26, 0.01]],
-          [0.058, 0.052, 0.042], skin, 20, 14));
-      } else {
-        shoulder.add(ball(0.068, skin));
-        var upper = capsule(0.052, 0.19, skin); upper.position.y = -0.135; shoulder.add(upper);
-      }
-      if (bandColor) {
-        var bandMat = mat(bandColor, 0.6);
-        var band = new THREE.Mesh(new THREE.CylinderGeometry(detail ? 0.06 : 0.057, detail ? 0.06 : 0.057, detail ? 0.1 : 0.075, 22, 1, true), bandMat);
-        band.position.y = -0.09; shoulder.add(band);
-        if (detail) for (var i = 0; i < 9; i++) {
-          var a = (i / 9) * Math.PI * 2;
-          var tri = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.075, 4), bandMat);
-          tri.position.set(Math.cos(a) * 0.058, -0.175, Math.sin(a) * 0.058);
-          tri.rotation.x = Math.PI; tri.rotation.y = -a;
-          shoulder.add(tri);
-        }
-      }
-      var elbow = new THREE.Group(); elbow.position.y = -0.27; shoulder.add(elbow);
-      if (detail) {
-        var elbowBlend = ball(0.042, skin, 0.95, 1.35, 0.95); elbow.add(elbowBlend);
-        elbow.add(taperedTube(
-          [[0, 0.02, 0.004], [0, -0.12, 0.012], [0, -0.24, 0.016]],
-          [0.042, 0.038, 0.027], skin, 20, 14));
-        var hand = ball(0.046, skin, 0.74, 1.5, 0.4); hand.position.set(0, -0.315, 0.018); elbow.add(hand);
-        elbow.add(taperedTube(
-          [[-0.03 * side, -0.27, 0.03], [-0.045 * side, -0.32, 0.04], [-0.042 * side, -0.365, 0.038]],
-          [0.013, 0.011, 0.008], skin, 10, 8));
-        [-0.024, -0.008, 0.008, 0.024].forEach(function (ox, fi2) {
-          var flen = 0.085 - Math.abs(fi2 - 1.5) * 0.012;
-          elbow.add(taperedTube(
-            [[ox, -0.365, 0.02], [ox * 1.25, -0.365 - flen * 0.6, 0.026], [ox * 1.4, -0.365 - flen, 0.02]],
-            [0.0095, 0.0085, 0.006], skin, 10, 8));
-        });
-      } else {
-        var fore = capsule(0.044, 0.17, skin); fore.position.y = -0.115; elbow.add(fore);
-        var hand2 = ball(0.05, skin, 0.78, 1.5, 0.42); hand2.position.y = -0.315; elbow.add(hand2);
-        var thumb = ball(0.02, skin, 0.8, 1.5, 0.6);
-        thumb.position.set(-0.038 * side, -0.29, 0.018); thumb.rotation.z = side * 0.5; elbow.add(thumb);
-      }
-      shoulder.rotation.z = side * 0.15;
-      elbow.rotation.x = -0.22;
-      return { shoulder: shoulder, elbow: elbow, side: side };
-    }
-    rig.armWave = makeArm(1, o.band);
-    rig.armOther = makeArm(-1, null);
-
-    /* head + face */
-    var headG = new THREE.Group(); headG.position.y = 1.66; bodyG.add(headG); rig.headG = headG;
-    if (detail) {
-      var headGeo = new THREE.SphereGeometry(0.148, 48, 36);
-      var hp = headGeo.attributes.position;
-      for (var hi = 0; hi < hp.count; hi++) {
-        var hx = hp.getX(hi), hy = hp.getY(hi), hz = hp.getZ(hi);
-        var yn = hy / 0.148;
-        var taper = yn < 0 ? 1 - Math.pow(-yn, 1.55) * 0.36 : 1 - yn * yn * 0.04;
-        hx *= 0.93 * taper;
-        hz *= 0.97 * (yn < 0 ? 1 + yn * 0.1 : 1);
-        if (yn > -0.5 && yn < 0.08) hx *= 1.045;                 /* soft cheekbones */
-        if (yn < -0.72 && hz > 0) hz += (-yn - 0.72) * 0.05;     /* gentle chin */
-        if (yn > 0.35 && hz > 0) hz *= 0.95;                     /* calm forehead */
-        hp.setXYZ(hi, hx, hy * 1.07, hz);
-      }
-      headGeo.computeVertexNormals();
-      var headMesh = new THREE.Mesh(headGeo, skin);
-      headMesh.castShadow = true;
-      headG.add(headMesh);
-    } else {
-      headG.add(ball(0.15, skin, 0.92, 1.06, 0.96));
-      var chin = ball(0.095, skin, 0.85, 0.85, 0.9); chin.position.set(0, -0.088, 0.02); headG.add(chin);
-    }
-    [-1, 1].forEach(function (side) {
-      var ear = ball(0.03, skin, 0.45, 0.85, 0.62);
-      ear.position.set(0.136 * side, -0.015, 0); headG.add(ear);
-      var blush = ball(detail ? 0.038 : 0.034, mat(0xe07856, 0.85, 0, { transparent: true, opacity: detail ? 0.34 : 0.38 }), 1.4, 0.75, 0.28);
-      blush.castShadow = false;
-      blush.position.set(0.084 * side, -0.052, 0.102); blush.rotation.y = side * 0.55; headG.add(blush);
-      var brow = taperedTube(detail ? [
-        [0.016 * side, 0.078, 0.13], [0.044 * side, 0.09, 0.128],
-        [0.074 * side, 0.091, 0.117], [0.1 * side, 0.08, 0.099]
-      ] : [
-        [0.018 * side, 0.066, 0.132], [0.045 * side, 0.08, 0.13],
-        [0.074 * side, 0.078, 0.118], [0.098 * side, 0.064, 0.1]
-      ], detail ? [0.0038, 0.0056, 0.0046, 0.0018] : [0.0045, 0.0062, 0.005, 0.0022], hairMat, 14, 7);
-      brow.castShadow = false; headG.add(brow);
-    });
-    function makeEye(side) {
-      var eye = new THREE.Group();
-      eye.position.set((detail ? 0.053 : 0.055) * side, detail ? 0.012 : 0.012, detail ? 0.127 : 0.126);
-      if (detail) eye.scale.set(1.04, 1.0, 1.05);
-      headG.add(eye);
-      var white = ball(detail ? 0.031 : 0.034, mat(0xffffff, 0.18), detail ? 0.98 : 0.88, detail ? 1.14 : 1.36, 0.45);
-      white.castShadow = false; eye.add(white);
-      var irisRing = ball(detail ? 0.0245 : 0.0215, mat(0x140a05, 0.2), 0.92, 1.3, 0.4); irisRing.castShadow = false; irisRing.position.z = 0.01; eye.add(irisRing);
-      var iris = ball(detail ? 0.0215 : 0.0185, new THREE.MeshPhysicalMaterial({ color: o.eyeColor, roughness: 0.12, clearcoat: 0.9, clearcoatRoughness: 0.1 }), 0.92, 1.32, 0.42);
-      iris.castShadow = false; iris.position.z = 0.0135; eye.add(iris);
-      var pupil = ball(detail ? 0.0115 : 0.0095, mat(0x0a0603, 0.15), 1, 1.25, 0.4); pupil.castShadow = false; pupil.position.z = 0.019; eye.add(pupil);
-      var spark = ball(0.0065, mat(0xffffff, 0.1, 0, { emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.6 }));
-      spark.castShadow = false; spark.position.set(0.007, 0.012, 0.022); eye.add(spark);
-      var spark2 = ball(0.0035, mat(0xd8f4ff, 0.1, 0, { emissive: new THREE.Color(0xbfe8ff), emissiveIntensity: 1.1 }));
-      spark2.castShadow = false; spark2.position.set(-0.006, -0.009, 0.022); eye.add(spark2);
-      var lash = new THREE.Mesh(new THREE.TorusGeometry(0.034, detail ? 0.0048 : 0.0065, 8, 26, Math.PI), hairMat);
-      lash.position.set(0, 0.009, 0.013); lash.scale.set(0.9, 1.3, 1); eye.add(lash);
-      var lashLow = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0028, 6, 22, Math.PI * 0.8), hairMat);
-      lashLow.position.set(0, -0.012, 0.011); lashLow.rotation.z = Math.PI * 1.1; lashLow.scale.set(0.88, 1.25, 1); eye.add(lashLow);
-      var crease = new THREE.Mesh(new THREE.TorusGeometry(0.037, 0.0022, 6, 24, Math.PI * 0.9),
-        mat(o.skinShade, 0.8, 0, { transparent: true, opacity: 0.55 }));
-      crease.position.set(0, 0.02, 0.008); crease.scale.set(0.92, 1.25, 1); eye.add(crease);
-      var wing = rbox(detail ? 0.042 : 0.032, 0.008, 0.008, 0.003, hairMat);
-      wing.position.set(0.036 * side, 0.028, 0.008); wing.rotation.z = side * 0.55; eye.add(wing);
-      if (detail) [-0.02, 0, 0.02].forEach(function (ox) {
-        var lashTip = rbox(0.004, 0.016, 0.004, 0.0015, hairMat);
-        lashTip.position.set(ox + 0.012 * side, 0.045, 0.012);
-        lashTip.rotation.z = -ox * 9 - side * 0.35;
-        eye.add(lashTip);
-      });
-      return { group: eye, iris: iris, pupil: pupil, spark: spark, ring: irisRing };
-    }
-    rig.eyeL = makeEye(1); rig.eyeR = makeEye(-1);
-    var noseBridge = ball(0.011, skin, 0.7, 1.9, 0.7); noseBridge.position.set(0, -0.018, 0.138); headG.add(noseBridge);
-    var nose = ball(detail ? 0.0125 : 0.0135, detail ? skin : skinShade, 0.95, 1.1, 0.85);
-    nose.position.set(0, -0.042, 0.14); headG.add(nose);
-    var lips = new THREE.Group(); lips.position.set(0, -0.088, 0.124); headG.add(lips); rig.lips = lips;
-    var lipMat = new THREE.MeshPhysicalMaterial({ color: o.lip, roughness: 0.32, clearcoat: 0.75, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: new THREE.Color(0xffa090) });
-    var lipLightMat = new THREE.MeshPhysicalMaterial({ color: o.lipLight, roughness: 0.28, clearcoat: 0.85, clearcoatRoughness: 0.2, sheen: 0.4, sheenColor: new THREE.Color(0xffb0a0) });
-    var lipTop = ball(detail ? 0.021 : 0.021, lipMat, detail ? 1.8 : 1.6, 0.5, 0.55); lipTop.position.y = 0.006; lips.add(lipTop);
-    var lipLow = ball(detail ? 0.021 : 0.019, lipLightMat, detail ? 1.7 : 1.4, 0.64, 0.55); lipLow.position.y = -0.009; lips.add(lipLow);
-    if (detail) {
-      var smile = taperedTube([[-0.04, 0.004, 0.006], [-0.018, -0.003, 0.012], [0.018, -0.003, 0.012], [0.04, 0.006, 0.006]],
-        [0.0022, 0.0028, 0.0028, 0.0022], mat(0x8a3d34, 0.6), 16, 6);
-      smile.castShadow = false; lips.add(smile);
-    }
-    var lipShine = ball(0.007, mat(0xffffff, 0.15, 0, { transparent: true, opacity: 0.55, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.35 }), 1.8, 0.5, 0.4);
-    lipShine.castShadow = false; lipShine.position.set(0.008, -0.011, 0.009); lips.add(lipShine);
-    /* flower tucked by the ear for some looks */
-    if (o.flower) {
-      var flowerG = new THREE.Group(); flowerG.position.set(0.145, 0.075, 0.045); headG.add(flowerG);
-      for (var pi = 0; pi < 5; pi++) {
-        var petal = ball(0.026, mat(o.flower, 0.6), 1, 0.45, 0.7);
-        petal.castShadow = false;
-        var pa = (pi / 5) * Math.PI * 2;
-        petal.position.set(Math.cos(pa) * 0.03, Math.sin(pa) * 0.03, 0);
-        petal.rotation.z = pa; flowerG.add(petal);
-      }
-      var center = ball(0.016, mat(0xffd166, 0.5)); center.position.z = 0.012; flowerG.add(center);
-    }
-
-    /* hair: cap, side-swept fringe, face locks, long flowing back mass (or a bun) */
-    var cap = ball(detail ? 0.168 : 0.163, hairMat, detail ? 0.99 : 1.02, detail ? 1.13 : 1.12, detail ? 1.0 : 1.02);
-    cap.position.set(0, detail ? 0.062 : 0.055, detail ? -0.052 : -0.055); headG.add(cap);
-    if (detail) {
-      /* hair swept back from a clean hairline, temple locks flowing into the sides */
-      [-1, 1].forEach(function (side) {
-        var temple = taperedTube([
-          [0.045 * side, 0.155, 0.075],
-          [0.105 * side, 0.125, 0.055],
-          [0.145 * side, 0.05, 0.02],
-          [0.155 * side, -0.06, 0.01]
-        ], [0.03, 0.036, 0.038, 0.03], hairMat, 18, 10);
-        temple.scale.z = 0.78;
-        headG.add(temple);
-        var templeHi = taperedTube([
-          [0.06 * side, 0.16, 0.07],
-          [0.12 * side, 0.115, 0.05],
-          [0.15 * side, 0.03, 0.025]
-        ], [0.012, 0.014, 0.01], hairHiMat, 14, 8);
-        templeHi.scale.z = 0.7;
-        headG.add(templeHi);
-      });
-      var crownSweep = ball(0.145, hairMat, 1.02, 0.62, 0.92);
-      crownSweep.position.set(0.012, 0.135, -0.01);
-      crownSweep.rotation.set(0.18, 0, -0.1);
-      headG.add(crownSweep);
-    } else {
-      var sweep = ball(0.13, hairMat, 1.12, 0.58, 0.8);
-      sweep.position.set(0.02, 0.122, 0.052); sweep.rotation.set(0.32, 0, -0.22); headG.add(sweep);
-    }
-    var hairBack = new THREE.Group(); hairBack.position.set(0, 0.1, -0.05); headG.add(hairBack);
-    rig.hairBack = hairBack;
-    if (o.bun) {
-      var bun = ball(0.105, hairMat, 1, 0.92, 1); bun.position.set(0, 0.14, -0.14); headG.add(bun);
-      var bunTie = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.022, 8, 22), necklaceMat);
-      bunTie.position.set(0, 0.1, -0.11); bunTie.rotation.x = 0.7; headG.add(bunTie);
-    }
-    [-1, 1].forEach(function (side) {
-      var sideLock = lock(headG, [
-        [0.128 * side, 0.07, 0.015], [0.19 * side, -0.16, 0.05],
-        [0.145 * side, -0.36 * o.hairLength, 0.085], [0.2 * side, -0.55 * o.hairLength, 0.095],
-        [0.16 * side, -0.74 * o.hairLength, 0.1]
-      ], detail ? [0.044, 0.041, 0.034, 0.025, 0.01] : [0.04, 0.037, 0.031, 0.023, 0.013], hairMat);
-      rig.hairLocks.push({ group: sideLock, phase: side * 1.7, amp: 0.03 });
-      if (detail) {
-        var sideHi = lock(headG, [
-          [0.115 * side, 0.09, 0.045], [0.165 * side, -0.14, 0.075],
-          [0.13 * side, -0.34 * o.hairLength, 0.105], [0.175 * side, -0.52 * o.hairLength, 0.11]
-        ], [0.016, 0.014, 0.011, 0.006], hairHiMat);
-        rig.hairLocks.push({ group: sideHi, phase: side * 2.3, amp: 0.04 });
-      }
-    });
-    if (detail) {
-      var backMass = ball(0.185, hairMat, 1.02, 2.05, 0.66);
-      backMass.position.set(0.015, -0.46, -0.165);
-      backMass.rotation.z = 0.05;
-      hairBack.add(backMass);
-      var backMassHi = ball(0.16, hairHiMat, 0.9, 1.85, 0.5);
-      backMassHi.position.set(-0.045, -0.44, -0.2);
-      backMassHi.rotation.z = -0.06;
-      hairBack.add(backMassHi);
-    }
-    var lockXs = detail ? [-0.135, -0.108, -0.081, -0.054, -0.027, 0, 0.027, 0.054, 0.081, 0.108, 0.135] : [-0.11, -0.07, -0.035, 0, 0.035, 0.07, 0.11];
-    lockXs.forEach(function (x, i) {
-      var wave = (i % 2 ? 1 : -1) * 0.11;
-      var drop = (1.1 - Math.abs(x) * 1.15) * o.hairLength;
-      var g = lock(hairBack, [
-        [x, 0.03, -0.055],
-        [x * 1.3 + wave * 0.6, -drop * 0.22, -0.19],
-        [x * 1.4 - wave, -drop * 0.45, -0.28],
-        [x * 1.5 + wave, -drop * 0.68, -0.29],
-        [x * 1.6 - wave * 0.8, -drop * 0.87, -0.24],
-        [x * 1.7 + wave * 0.5, -drop, -0.16]
-      ], detail ? [0.052, 0.05, 0.044, 0.036, 0.026, 0.01] : [0.07, 0.067, 0.059, 0.049, 0.036, 0.02],
-        i % 2 ? hairHiMat : hairMat);
-      rig.hairLocks.push({ group: g, phase: i * 0.85, amp: 0.045 });
-    });
-    if (detail) [-0.085, -0.04, 0.01, 0.055, 0.095].forEach(function (x, i) {
-      var g = lock(hairBack, [
-        [x, 0.05, -0.1], [x * 1.7, -0.34, -0.21], [x * 2.1 - 0.03, -0.66, -0.25], [x * 2.4, -0.95, -0.17]
-      ], [0.02, 0.018, 0.014, 0.008], hairHiMat);
-      rig.hairLocks.push({ group: g, phase: 2.4 + i, amp: 0.06 });
-    });
-
-    if (detail) {
-      /* the avatar's signature: hair streaming out to her left in the wind */
-      [[0.1, 0.12, -0.05, 0.58, -0.2], [0.11, 0.06, -0.08, 0.68, -0.38], [0.12, 0.0, -0.1, 0.72, -0.56],
-       [0.11, -0.07, -0.1, 0.66, -0.74], [0.1, -0.14, -0.08, 0.56, -0.9], [0.09, 0.16, -0.02, 0.46, -0.06],
-       [0.13, -0.2, -0.06, 0.48, -1.0]].forEach(function (f, i) {
-        var flow = lock(headG, [
-          [f[0], f[1], f[2]],
-          [f[0] + f[3] * 0.36, f[1] + 0.08 - i * 0.01, f[2] - 0.06],
-          [f[0] + f[3] * 0.7, f[1] + (f[4] - f[1]) * 0.42 + 0.06, f[2] - 0.09],
-          [f[0] + f[3] * 0.92, f[1] + (f[4] - f[1]) * 0.8 + 0.02, f[2] - 0.07],
-          [f[0] + f[3], f[4], f[2] - 0.05]
-        ], [0.058, 0.056, 0.046, 0.03, 0.01], i % 3 === 2 ? hairHiMat : hairMat);
-        flow.scale.z = 0.62;
-        rig.hairLocks.push({ group: flow, phase: 3.1 + i * 0.9, amp: 0.055 });
-      });
-    }
-    if (detail) [-0.07, -0.02, 0.035].forEach(function (x, i) {
-      var sweepStrand = taperedTube([
-        [x - 0.05, 0.155, 0.075], [x, 0.135, 0.115], [x + 0.055, 0.1, 0.12]
-      ], [0.014, 0.012, 0.006], i % 2 ? hairHiMat : hairMat, 14, 7);
-      sweepStrand.castShadow = false; headG.add(sweepStrand);
-    });
-    var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32),
-      new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
-    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.045;
-    group.add(shadow); rig.shadow = shadow;
-    group.traverse(function (obj) {
-      if (!obj.isMesh) return;
-      var g = obj.geometry;
-      var keep = g.type === "LatheGeometry" || g.name === "hairTube" ||
-        (g.type === "SphereGeometry" && g.parameters.radius >= 0.1) ||
-        (g.type === "CapsuleGeometry" && (detail || (g.parameters.radius >= 0.044 && g.parameters.radius < 0.06)));
-      obj.castShadow = keep;
-    });
-    if (o.scale) group.scale.setScalar(o.scale);
-    return rig;
-  }
-
-  /* the girls live on one stage group: identity in the tent, repositioned
-     as a whole in front of Mohamed in AR */
+  /* Sahib and her anime hologram friends live on one stage group: identity
+     in the tent, repositioned as a whole in front of Mohamed in AR */
   var stage = new THREE.Group(); scene.add(stage);
 
+
   /* ---------- the real 3D character ----------
-     Two rigged models travel embedded as base64 in sidecar scripts, which
-     the single-file export inlines as data URIs (same as the three.js
-     bundle). (Never write an asset path in a comment here: the exporter
-     replaces every occurrence of the path with the whole file, duplicating
-     it.) Both are split into parts under 1.4 MB so every published file
-     fits GitHub's per-file upload limit.
-     MAIN: the v2 avatar model, generated from her avatar photo and rigged
-     with a 23-joint Mixamo skeleton (1.67 m, faces +Z, origin at the
-     floor): dark skin, long black hair flowing to one side, beige fringed
-     outfit, turquoise necklace, red armbands, bare feet. Slimmer body,
-     smoother surface and re-weighted skinning than v1, packed to ~1.48 MB
-     (WebP textures 2048/512px at full size, quantized geometry; Idle,
-     Wave, Walk and both dances). She loads first, in the background, while the
-     avatar-photo hologram (the default) is already on stage; her feet sit
-     4.5 cm under the origin in Idle/Wave, so she is lifted by that much.
-     FRIENDS: the older sculpted model (1.725 m, same Mixamo-style rig)
-     loads after her and only feeds the three friends: SkeletonUtils clones
-     with non-uniform scale (tall+slim / short / fuller), material tints
-     (light / dark / tan skin, blonde / black / auburn hair) and swimwear
-     recolored in the shader (coral bikini, yellow bikini, magenta
-     one-piece). They Walk / Wave / Dance with that model's clips; until
-     it loads (or if it fails) the code-drawn friends stroll instead, so
-     the scene is never empty. If the avatar model itself fails, the older
-     model steps in as the main character too (turquoise bikini look), and
-     only if both fail does the hologram simply stay. */
+     The v2 avatar model travels embedded as base64 in sidecar scripts,
+     which the single-file export inlines as data URIs (same as the
+     three.js bundle). (Never write an asset path in a comment here: the
+     exporter replaces every occurrence of the path with the whole file,
+     duplicating it.) It is split into parts under 1.4 MB so every
+     published file fits GitHub's per-file upload limit. Generated from
+     her avatar photo and rigged with a 23-joint Mixamo skeleton (1.67 m,
+     faces +Z, origin at the floor): dark skin, long black hair flowing
+     to one side, beige fringed outfit, turquoise necklace, red
+     armbands, bare feet. She loads in the background while the
+     avatar-photo hologram (the default) is already on stage; her feet
+     sit 4.5 cm under the origin in Idle/Wave, so she is lifted by that
+     much. Her friends are famous anime girls (Nami, Hinata, Erza, Nico
+     Robin, Boa Hancock, Sakura, Rias, Asuna, Rem) as full-body hologram
+     cut-outs in two-piece swimwear, each with her own height, build,
+     skin and hair, strolling around the tent, waterfall and sea. */
   var modelGroup = new THREE.Group();
   modelGroup.position.set(0, 0, 0.2);
   modelGroup.visible = false;        /* photo mode is the default */
@@ -1511,204 +1024,10 @@ function initSahib() {
     modelCurrentName = name;
   }
 
-  /* ---------- swimwear + beach friends from the older model ----------
-     The avatar main character keeps her own outfit untouched; this
-     dressing is for her friends (and the fallback main). No pinned-on
-     accessories: the old torus necklace / sash / armband and
-     fringe rings only followed bone positions, so they showed up as
-     floating circles while dancing. Instead the model's own tank-top and
-     skirt geometry is recolored in the shader by local height, turning it
-     into a bikini top + brief (or a one-piece) that skins with the body,
-     the model's beaded necklace is hidden, and her own skinned red
-     armbands stay. A small skinned pelvis tube fills the skin the model
-     is missing under the skirt so the brief's leg openings never show a
-     hollow gap. */
-  var mainModelRef = null, realClips = null;
-  var MAIN_SWIM = { style: "bikini", top: 0x0fb5a8, bottom: 0x0a9a8e,
-    skinHex: 0x7c4c2e, band: 0xc22f2f, skinRGB: null, hairRGB: null };
-  var FRIEND_VARIANTS = [
-    /* tall + slim, light skin, blonde hair, coral bikini */
-    { sx: 0.85, sy: 1.05, sz: 0.85, skinRGB: [1.38, 1.16, 1.0], hairRGB: [2.7, 1.95, 0.85],
-      style: "bikini", top: 0xff6f61, bottom: 0xf2543f, skinHex: 0xa9744a, band: 0xffd166 },
-    /* short, dark skin, black hair, sunny yellow bikini */
-    { sx: 0.93, sy: 0.85, sz: 0.93, skinRGB: [0.4, 0.31, 0.27], hairRGB: null,
-      style: "bikini", top: 0xffc93d, bottom: 0xf5a623, skinHex: 0x38220f, band: 0xff6f61 },
-    /* fuller, tan skin, auburn hair, magenta one-piece */
-    { sx: 1.19, sy: 0.96, sz: 1.19, skinRGB: [0.88, 0.64, 0.46], hairRGB: [2.3, 0.55, 0.32],
-      style: "onepiece", top: 0xd6336c, bottom: 0xd6336c, skinHex: 0x6e452a, band: 0x12b5c9 }
-  ];
-  /* recolor one garment material into swimwear by local (pre-skin) height:
-     tank top -> bikini top band + shoulder straps, skin midriff below;
-     skirt -> brief with curved leg openings, everything below discarded.
-     A one-piece keeps the whole torso colored. */
-  function swimShader(m, part, swim) {
-    var topC = new THREE.Color(swim.top), botC = new THREE.Color(swim.bottom);
-    var skinC = new THREE.Color(swim.skinHex);
-    m.map = null; m.color.set(0xffffff); m.roughness = 0.62;
-    m.onBeforeCompile = function (shader) {
-      shader.uniforms.uSwimTop = { value: topC };
-      shader.uniforms.uSwimBottom = { value: botC };
-      shader.uniforms.uSwimSkin = { value: skinC };
-      shader.vertexShader = "varying vec3 vSwimPos;\n" + shader.vertexShader.replace(
-        "#include <begin_vertex>", "#include <begin_vertex>\n vSwimPos = position;");
-      var zone;
-      if (part === "tank") {
-        zone = [
-          "float frontDip = exp(-pow(vSwimPos.x / 0.065, 2.0)) * step(0.02, vSwimPos.z);",
-          "float strap = step(abs(abs(vSwimPos.x) - 0.088), 0.02) * step(vSwimPos.y, 1.462);",
-          swim.style === "onepiece"
-            ? "float swimZone = max(step(vSwimPos.y, 1.378 - 0.028 * frontDip), strap);"
-            : "float swimZone = max(step(1.228 - 0.022 * frontDip, vSwimPos.y) * step(vSwimPos.y, 1.358 - 0.03 * frontDip), strap * step(1.3, vSwimPos.y));",
-          "diffuseColor.rgb = mix(uSwimSkin, uSwimTop, swimZone);"
-        ].join("\n");
-      } else {
-        zone = [
-          "float legEdge = 0.862 + 0.055 * pow(clamp(abs(vSwimPos.x) / 0.205, 0.0, 1.0), 2.0) - 0.016 * step(vSwimPos.z, 0.0);",
-          "if (vSwimPos.y < legEdge) discard;",
-          swim.style === "onepiece" ? "" : "if (vSwimPos.y > 1.004) discard;",
-          "diffuseColor.rgb = uSwimBottom;"
-        ].join("\n");
-      }
-      shader.fragmentShader = ("varying vec3 vSwimPos;\nuniform vec3 uSwimTop;\n" +
-        "uniform vec3 uSwimBottom;\nuniform vec3 uSwimSkin;\n") +
-        shader.fragmentShader.replace("#include <color_fragment>",
-          "#include <color_fragment>\n" + zone);
-    };
-    m.customProgramCacheKey = function () { return "swim-" + part + "-" + swim.style; };
-    return m;
-  }
-  function dressMaterial(m, variant, isMain) {
-    var name = m.name || "";
-    var c = isMain ? m : m.clone();
-    if (name === "Beads") { c.visible = false; }   /* necklace off: no floating circles */
-    else if (name === "Beaded bands") { c.map = null; c.color.set(variant.band); c.roughness = 0.55; }
-    else if (name === "Tank top") swimShader(c, "tank", variant);
-    else if (name.indexOf("mini skirt") !== -1) swimShader(c, "skirt", variant);
-    else if (!isMain && name === "Skin" && variant.skinRGB)
-      c.color.setRGB(variant.skinRGB[0], variant.skinRGB[1], variant.skinRGB[2]);
-    else if (!isMain && name === "Hair" && variant.hairRGB)
-      c.color.setRGB(variant.hairRGB[0], variant.hairRGB[1], variant.hairRGB[2]);
-    if ("envMapIntensity" in c) c.envMapIntensity = 0.55;
-    return c;
-  }
-  /* skinned pelvis/hip skin under the brief, profiled just inside the
-     skirt so leg openings reveal skin, never a hollow shell */
-  function addPelvisSkin(root, swim) {
-    var skinned = null;
-    root.traverse(function (obj) { if (!skinned && obj.isSkinnedMesh) skinned = obj; });
-    if (!skinned || !skinned.skeleton) return;
-    var bones = skinned.skeleton.bones;
-    function boneIdx(name) {
-      for (var i = 0; i < bones.length; i++) if (bones[i].name === name) return i;
-      return 0;
-    }
-    var iHips = boneIdx("Hips"), iL = boneIdx("LeftUpLeg"), iR = boneIdx("RightUpLeg");
-    var rings = [ /* y, rx, centerZ, rz */
-      [0.645, 0.132, 0.045, 0.078], [0.68, 0.162, 0.048, 0.094],
-      [0.72, 0.178, 0.045, 0.102], [0.76, 0.186, 0.038, 0.106],
-      [0.8, 0.188, 0.032, 0.106], [0.84, 0.187, 0.026, 0.108],
-      [0.88, 0.184, 0.02, 0.11], [0.92, 0.18, 0.016, 0.112]
-    ];
-    var segs = 28, pos = [], uv = [], idx = [], sIdx = [], sW = [];
-    rings.forEach(function (r, ri) {
-      for (var j = 0; j <= segs; j++) {
-        var a = (j / segs) * Math.PI * 2;
-        var x = Math.cos(a) * r[1], z = r[2] + Math.sin(a) * r[3];
-        pos.push(x, r[0], z); uv.push(j / segs, ri / (rings.length - 1));
-        var legW = THREE.MathUtils.clamp((0.9 - r[0]) / 0.26, 0, 1) * 0.55 *
-          THREE.MathUtils.clamp(Math.abs(x) / 0.14, 0, 1);
-        sIdx.push(iHips, x >= 0 ? iL : iR, 0, 0);
-        sW.push(1 - legW, legW, 0, 0);
-      }
-    });
-    for (var ri2 = 0; ri2 < rings.length - 1; ri2++) for (var j2 = 0; j2 < segs; j2++) {
-      var p0 = ri2 * (segs + 1) + j2, p1 = p0 + segs + 1;
-      idx.push(p0, p1, p0 + 1, p1, p1 + 1, p0 + 1);
-    }
-    var geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-    geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(sIdx, 4));
-    geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sW, 4));
-    geo.setIndex(idx); geo.computeVertexNormals();
-    var mesh = new THREE.SkinnedMesh(geo,
-      new THREE.MeshStandardMaterial({ color: swim.skinHex, roughness: 0.62 }));
-    mesh.frustumCulled = false; mesh.castShadow = true;
-    root.add(mesh);
-    mesh.bind(skinned.skeleton, new THREE.Matrix4());
-  }
-  function createRealFriends() {
-    if (!mainModelRef || !realClips || typeof friends === "undefined") return;
-    friends.forEach(function (f, i) {
-      if (f.real) return;
-      var variant = FRIEND_VARIANTS[i % FRIEND_VARIANTS.length];
-      var clone = THREE.SkeletonUtils.clone(mainModelRef);
-      clone.scale.set(variant.sx, variant.sy, variant.sz);
-      clone.traverse(function (obj) {
-        if (!obj.isMesh) return;
-        obj.castShadow = true; obj.receiveShadow = false; obj.frustumCulled = false;
-        obj.material = Array.isArray(obj.material)
-          ? obj.material.map(function (m) { return dressMaterial(m, variant, false); })
-          : dressMaterial(obj.material, variant, false);
-      });
-      var group = new THREE.Group();
-      group.add(clone);
-      var blob = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28),
-        new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
-      blob.rotation.x = -Math.PI / 2; blob.position.y = 0.045; blob.scale.set(1.15, 0.85, 1);
-      group.add(blob);
-      group.position.copy(f.rig.group.position);
-      group.rotation.y = f.heading;
-      stage.add(group);
-      var mixer = new THREE.AnimationMixer(clone);
-      var actions = {};
-      realClips.forEach(function (clip) { actions[clip.name] = mixer.clipAction(clip); });
-      addPelvisSkin(clone, variant);
-      f.real = { group: group, mixer: mixer, actions: actions, current: null, currentName: "",
-        blob: blob };
-      /* blob shadows carry the friends; cast shadows stay Sahib's alone,
-         so four skinned models stay light on the Quest GPU */
-      group.traverse(function (obj) { if (obj.isMesh) obj.castShadow = false; });
-      f.danceClip = i % 2 ? "Dance (party bounce)" : "Dance (groove)";
-      f.rig.group.visible = false;   /* the real model takes her place */
-    });
-  }
-  function realFriendPlay(f, name, once) {
-    var r = f.real;
-    if (!r || !r.actions[name]) return;
-    if (r.currentName === name && r.current) return;
-    var next = r.actions[name];
-    next.reset();
-    next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
-    next.clampWhenFinished = !!once;
-    next.setEffectiveTimeScale(name === "Walk" ? Math.max(0.7, f.speed / 0.62) : 1);
-    next.setEffectiveWeight(1);
-    next.fadeIn(0.3);
-    next.play();
-    if (r.current && r.current !== next) r.current.fadeOut(0.3);
-    r.current = next; r.currentName = name;
-  }
-  /* one entry point for friend motion: real-model clip when she has
-     loaded, the code-drawn rig until then (or if loading failed) */
-  function animateFriend(f, t, dt, mode, phase, calm) {
-    if (!f.real) { animateGirl(f.rig, t, dt, mode, phase, calm); return; }
-    f.real.group.position.copy(f.rig.group.position);
-    f.real.group.rotation.y = f.heading;
-    realFriendPlay(f, mode === "walk" ? "Walk" : mode === "wave" ? "Wave" : f.danceClip, mode === "wave");
-    f.real.mixer.update(dt * (reduced ? 0.5 : 1));
-    f.real.blob.material.opacity = arActive ? 0.45 : 0.3;
-  }
-  /* main character install, shared by the avatar model (normal path) and
-     the older model (fallback if the avatar data ever fails to load) */
-  var mainIsAvatar = false, avatarFailed = false;
-  function installMainModel(model, clips, isAvatar) {
-    mainIsAvatar = isAvatar;
-    if (isAvatar) {
-      model.scale.setScalar(1);      /* 1.67 m already: level with his eyes */
-      model.position.y = 0.045;      /* her Idle/Wave feet sit below origin */
-    } else {
-      model.scale.setScalar(0.97);
-    }
+  /* main character install: the avatar model, her own outfit untouched */
+  function installMainModel(model, clips) {
+    model.scale.setScalar(1);        /* 1.67 m already: level with his eyes */
+    model.position.y = 0.045;        /* her Idle/Wave feet sit below origin */
     model.traverse(function (obj) {
       if (!obj.isMesh) return;
       obj.castShadow = true;
@@ -1717,13 +1036,11 @@ function initSahib() {
       var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       mats.forEach(function (m) {
         if (!m) return;
-        if (!isAvatar) dressMaterial(m, MAIN_SWIM, true);   /* fallback: turquoise bikini, red armbands, no necklace */
         if (m.transparent) m.depthWrite = false;
         if ("envMapIntensity" in m) m.envMapIntensity = 0.55;
       });
     });
     modelGroup.add(model);
-    if (!isAvatar) addPelvisSkin(model, MAIN_SWIM);
     modelMixer = new THREE.AnimationMixer(model);
     modelActions = {};
     clips.forEach(function (clip) {
@@ -1738,9 +1055,7 @@ function initSahib() {
       }
     });
     modelReady = true;
-    setModelStatus(isAvatar
-      ? "الشخصية الـ3D الجديدة شبه الأفاتار جاهزة، بدّل لها من الزرار اللي تحت"
-      : "الشخصية الـ3D بالبيكيني الفيروزي وصحباتها بملابس البحر جاهزين، بدّل لها من الزرار اللي تحت",
+    setModelStatus("الشخصية الـ3D الجديدة شبه الأفاتار جاهزة، بدّل لها من الزرار اللي تحت",
       "ready", true);
     modelPlay("Idle", false);
     nextIdleVariantAt = elapsed + 11;
@@ -1752,23 +1067,10 @@ function initSahib() {
     }
   }
   function onAvatarLoaded(gltf) {
-    installMainModel(gltf.scene, gltf.animations, true);
-    loadFriendsModel();   /* her friends follow right behind */
+    installMainModel(gltf.scene, gltf.animations);
   }
   function onAvatarError(err) {
-    console.warn("[model] avatar 3D character failed to load, falling back", err);
-    avatarFailed = true;
-    loadFriendsModel();   /* the older model becomes main + friends */
-  }
-  function onFriendsModelLoaded(gltf) {
-    mainModelRef = gltf.scene;
-    realClips = gltf.animations;
-    if (avatarFailed && !modelReady) installMainModel(gltf.scene, gltf.animations, false);
-    createRealFriends();   /* three swim looks take over from the drawn rigs */
-  }
-  function onFriendsModelError(err) {
-    console.warn("[model] friends model failed to load", err);
-    if (modelReady) return;   /* avatar main is up; drawn friends keep strolling */
+    console.warn("[model] avatar 3D character failed to load", err);
     modelFailed = true;
     setModelStatus("الشخصية الـ3D الحقيقية ما اتحمّلتش، صورة الأفاتار شغالة زي ما هي", "error", true);
     if (modelPending || charMode === "3d") {
@@ -1786,9 +1088,6 @@ function initSahib() {
       for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       new THREE.GLTFLoader().parse(bytes.buffer, "", onLoad, onError);
     } catch (e) { onError(e); }
-  }
-  function loadFriendsModel() {
-    parseGlbB64("SAHIB_CHARACTER_GLB_B64", onFriendsModelLoaded, onFriendsModelError);
   }
   function loadRealModel() {
     setModelStatus("بنجهّز الشخصية الـ3D الحقيقية…", "", false);
@@ -1977,36 +1276,123 @@ function initSahib() {
     holoRing.material.opacity = 0.24 + Math.sin(t * 2.2) * 0.09;
   }
 
-  /* her friends: same natural style, different faces, hair and earthy/turquoise outfits */
+  /* ---------- her friends: famous anime girls as hologram cut-outs ----------
+     Full-body generated portraits (same style as Sahib's reference pose),
+     chroma-keyed to transparent cut-outs, each in a two-piece bikini in
+     her own colors and with her own height and build: tall and curvy
+     Hancock and Rias, elegant Robin, athletic Erza, slender Asuna and
+     Nami, soft Hinata, petite Sakura and Rem. Like Sahib's hologram they
+     sway and breathe in the vertex shader, always yaw to face Mohamed,
+     stroll their paths around the tent, waterfall and sea, pause to
+     wave, and join the greeting and the dance. Blob shadow + hologram
+     ring at their feet; no cast shadows, so nine of them stay light on
+     the Quest GPU. */
   var friends = [];
-  function addFriend(opts, path, speed, phase) {
-    var rig = makeGirl(opts);
-    stage.add(rig.group);
-    friends.push({ rig: rig, path: path, speed: speed, dist: phase, dir: 1,
-      walkPhase: Math.random() * 6, pauseUntil: 0, nextPause: 6 + phase * 2, heading: 0, waving: false });
+  var friendMats = [];
+  var friendTime = { value: 0 };
+  function animeMaterial(tex, glowColor, phase) {
+    var m = new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, alphaTest: 0.02, depthWrite: false,
+      side: THREE.DoubleSide, toneMapped: false
+    });
+    var uniforms = {
+      uTime: friendTime, uWave: { value: 0 }, uDance: { value: 0 },
+      uPhase: { value: phase }
+    };
+    if (glowColor) {
+      m.blending = THREE.AdditiveBlending;
+      m.color.set(glowColor);
+      m.opacity = 0.16;
+    }
+    m.onBeforeCompile = function (shader) {
+      shader.uniforms.uTime = uniforms.uTime;
+      shader.uniforms.uWave = uniforms.uWave;
+      shader.uniforms.uDance = uniforms.uDance;
+      shader.uniforms.uPhase = uniforms.uPhase;
+      shader.vertexShader = "uniform float uTime;\nuniform float uWave;\nuniform float uDance;\nuniform float uPhase;\n" +
+        shader.vertexShader.replace("#include <begin_vertex>", [
+          "#include <begin_vertex>",
+          "float ph = uv.y;",
+          "float swayAmp = 0.014 * (1.0 + uDance * 2.6 + uWave * 0.8);",
+          "transformed.x += sin(uTime * 1.5 + uPhase + ph * 2.4) * swayAmp * ph * ph;",
+          "transformed.x += sin(uTime * 7.0 + uPhase) * 0.011 * uWave * ph;",
+          "transformed.z += sin(uTime * 2.6 + uPhase + uv.x * 9.0 + uv.y * 5.0) * 0.03 * ph * (0.5 + uWave * 0.8 + uDance * 1.6);",
+          "float breath = sin(uTime * 1.65 + uPhase);",
+          "transformed.z += breath * 0.007 * exp(-pow((uv.y - 0.74) * 5.0, 2.0));",
+          "transformed.x *= 1.0 + breath * 0.006 * exp(-pow((uv.y - 0.74) * 6.0, 2.0));"
+        ].join("\n"));
+    };
+    m.customProgramCacheKey = function () { return "anime-hologram"; };
+    m.userData.uniforms = uniforms;
+    return m;
   }
-  /* turquoise outfit, bun + flower: loops around the tent sides/back, never through the camera */
-  addFriend({
-    detail: false, skin: 0x9c5f36, skinShade: 0x844e2a,
-    hair: 0x1c1210, hairHi: 0x33201a, hairLength: 0.62, bun: true, flower: 0xff5f8f, scale: 0.96,
-    outfit: 0xff6f61, outfitDark: 0xe05244, fringe: 0xe8dabf,
-    necklace: 0xe8b06a, band: 0x1f8a8c, eyeColor: 0x1c0f06, lip: 0xb8524a, lipLight: 0xc96a5e
-  }, { type: "ellipse", cx: 0, cz: -0.6, rx: 5.9, rz: 2.7 }, 0.62, 13.5);
-  /* terracotta outfit, long brown hair: strolls to the waterfall pond and back */
-  addFriend({
-    detail: false, skin: 0xbf7f52, skinShade: 0xa96a42,
-    hair: 0x2e1a10, hairHi: 0x4a2c1a, hairLength: 0.92, flower: 0xffffff, scale: 1.0,
-    outfit: 0xffc93d, outfitDark: 0xe0a81e, fringe: 0xf0e3c8,
-    necklace: 0x1f8a8c, band: null, eyeColor: 0x3a2410, lip: 0xc25e52, lipLight: 0xd67a68
-  }, { type: "line", points: [[-3.6, 2.6], [-5.4, 0.8], [-6.8, 0.1], [-7.6, 0.6]] }, 0.58, 1.2);
-  /* olive outfit, wavy dark-red hair: strolls the right side toward the beach, clear of the opening camera */
-  addFriend({
-    detail: false, skin: 0xa96a42, skinShade: 0x925a36,
-    hair: 0x3d1c12, hairHi: 0x5c2e1c, hairLength: 0.8, scale: 0.94,
-    outfit: 0xd6336c, outfitDark: 0xb02357, fringe: 0xe8dabf,
-    necklace: 0xc96f4a, band: 0xe8b06a, eyeColor: 0x2a1608, lip: 0xb8524a, lipLight: 0xc96a5e
-  }, { type: "line", points: [[6.4, -2.6], [7.0, 0.6], [6.2, 3.8], [4.8, 6.4]] }, 0.66, 3.4);
-
+  function addFriend(def, path, speed, dist) {
+    var group = new THREE.Group();
+    var inner = new THREE.Group();
+    group.add(inner);
+    var tex = new THREE.TextureLoader().load(def.src);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    var w = def.height * def.aspect;
+    var geo = new THREE.PlaneGeometry(w, def.height, 20, 28);
+    var mat = animeMaterial(tex, null, def.phase);
+    var glowMat = animeMaterial(tex, def.glow, def.phase);
+    friendMats.push(mat);
+    var mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = def.height / 2;
+    mesh.renderOrder = 3;
+    inner.add(mesh);
+    var glow = new THREE.Mesh(geo, glowMat);
+    glow.position.set(0, def.height / 2, -0.012);
+    glow.scale.set(1.05, 1.02, 1);
+    glow.renderOrder = 2;
+    inner.add(glow);
+    var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.4, 28),
+      new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.045;
+    shadow.scale.set(1.2, 0.8, 1);
+    group.add(shadow);
+    var ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.41, 44),
+      new THREE.MeshBasicMaterial({ color: def.glow, transparent: true, opacity: 0.3,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.055;
+    ring.renderOrder = 2;
+    group.add(ring);
+    stage.add(group);
+    friends.push({ name: def.name, group: group, inner: inner, mat: mat, glowMat: glowMat,
+      shadow: shadow, ring: ring, path: path, speed: speed, dist: dist, dir: 1,
+      walkPhase: Math.random() * 6, pauseUntil: 0,
+      nextPause: 7 + friends.length * 3.1, heading: 0, yaw: 0, phase: def.phase });
+  }
+  /* Nami (One Piece): turquoise bikini, straw hat, loops around the tent */
+  addFriend({ name: "نامي", src: ((window.__ANIME||{})["anime-nami.webp"]||"anime-nami.webp"), aspect: 0.400, height: 1.66, glow: 0xffa04d, phase: 0.0 },
+    { type: "ellipse", cx: 0, cz: -0.6, rx: 5.9, rz: 2.7 }, 0.62, 13.5);
+  /* Hinata (Naruto): lavender bikini, strolls to the waterfall pond and back */
+  addFriend({ name: "هيناتا", src: ((window.__ANIME||{})["anime-hinata.webp"]||"anime-hinata.webp"), aspect: 0.452, height: 1.60, glow: 0xb79cff, phase: 1.3 },
+    { type: "line", points: [[-3.6, 2.6], [-5.4, 0.8], [-6.8, 0.1], [-7.6, 0.6]] }, 0.55, 1.2);
+  /* Erza (Fairy Tail): scarlet bikini, right side toward the beach */
+  addFriend({ name: "إرزا", src: ((window.__ANIME||{})["anime-erza.webp"]||"anime-erza.webp"), aspect: 0.373, height: 1.68, glow: 0xff5f6d, phase: 2.6 },
+    { type: "line", points: [[6.4, -2.6], [7.0, 0.6], [6.2, 3.8], [4.8, 6.4]] }, 0.66, 3.4);
+  /* Nico Robin (One Piece): royal-blue bikini, wide loop around the tent */
+  addFriend({ name: "نيكو روبين", src: ((window.__ANIME||{})["anime-robin.webp"]||"anime-robin.webp"), aspect: 0.450, height: 1.72, glow: 0x5f8dff, phase: 3.9 },
+    { type: "ellipse", cx: 0, cz: 0.4, rx: 7.8, rz: 3.4 }, 0.58, 6.0);
+  /* Boa Hancock (One Piece): purple bikini, tallest, promenades the shoreline */
+  addFriend({ name: "بوا هانكوك", src: ((window.__ANIME||{})["anime-hancock.webp"]||"anime-hancock.webp"), aspect: 0.494, height: 1.78, glow: 0xc77dff, phase: 5.2 },
+    { type: "line", points: [[-6.5, 7.8], [-3.0, 8.6], [1.0, 8.2], [4.5, 8.8], [7.0, 7.6]] }, 0.6, 2.0);
+  /* Sakura (Naruto): pink bikini, petite, circles the waterfall pond */
+  addFriend({ name: "ساكورا", src: ((window.__ANIME||{})["anime-sakura.webp"]||"anime-sakura.webp"), aspect: 0.410, height: 1.52, glow: 0xff8fb3, phase: 0.7 },
+    { type: "ellipse", cx: -7.6, cz: 1.9, rx: 2.1, rz: 1.5 }, 0.64, 4.0);
+  /* Rias (High School DxD): black-and-crimson bikini, curvy, left side */
+  addFriend({ name: "رياس", src: ((window.__ANIME||{})["anime-rias.webp"]||"anime-rias.webp"), aspect: 0.493, height: 1.70, glow: 0xff3d5e, phase: 2.0 },
+    { type: "line", points: [[-6.8, -4.5], [-5.2, -1.0], [-5.6, 2.5], [-4.2, 5.8]] }, 0.56, 5.0);
+  /* Asuna (Sword Art Online): white-and-red bikini, slender, right-back garden */
+  addFriend({ name: "أسونا", src: ((window.__ANIME||{})["anime-asuna.webp"]||"anime-asuna.webp"), aspect: 0.358, height: 1.64, glow: 0xffd166, phase: 3.3 },
+    { type: "ellipse", cx: 5.6, cz: -3.6, rx: 2.5, rz: 1.7 }, 0.6, 8.0);
+  /* Rem (Re:Zero): sky-blue bikini, petite, front promenade by the tent */
+  addFriend({ name: "ريم", src: ((window.__ANIME||{})["anime-rem.webp"]||"anime-rem.webp"), aspect: 0.410, height: 1.50, glow: 0x6fc3ff, phase: 4.6 },
+    { type: "line", points: [[-4.8, 4.4], [-2.2, 3.9], [0.8, 4.5], [3.2, 4.0]] }, 0.68, 1.0);
 
   /* transparent shadow catcher: in AR it lays the girls' real cast shadows
      (plus their soft blob shadows) onto Mohamed's actual floor */
@@ -2051,11 +1437,11 @@ function initSahib() {
 
   var waveLines = [
     "إزيك يا محمد! نوّرت خيمتنا اللي على البحر.",
-    "أهلًا أهلًا! كنت مستنياك من بدري، وصحباتي كمان بيتمشوا حوالينا.",
+    "أهلًا أهلًا! كنت مستنياك من بدري، ونامي وهيناتا وإرزا ونيكو روبين وبوا هانكوك وساكورا ورياس وأسونا وريم بيتمشوا حوالينا بملابس البحر.",
     "سلام يا صاحبي! لف حواليا براحتك وشوفني من قدام وجنب وورا."
   ];
   var arWaveLines = [
-    "إزيك يا محمد! أنا معاك في أوضتك بجد، وصحباتي بيلفوا حواليك.",
+    "إزيك يا محمد! أنا معاك في أوضتك بجد، وبنات الأنمي بيلفوا حواليك.",
     "أهلًا أهلًا! شايفني واقفة على أرضية أوضتك؟ دي أنا صاحب.",
     "سلام يا صاحبي! دوس التريجر أسلّم، والجريب نرقص كلنا."
   ];
@@ -2113,9 +1499,7 @@ function initSahib() {
     if (announce) {
       say(photo
         ? "دي أنا بصورة الأفاتار الأصلية يا محمد، هولوجرام متعدد الزوايا… لف حواليا وهتشوفني من الجنب ومن ورا، وأنا بتمايل وأتنفس وشعري بيطير."
-        : mainIsAvatar
-          ? "ودي أنا بشخصية 3D حقيقية يا محمد، شبه صورة الأفاتار: اللبس البيج بشراشيب والعقد الفيروزي والشريط الأحمر على دراعي وشعري الطويل طاير لجنب، وصحباتي حوالينا بملابس البحر. لف حوالينا وسلّم عليّا أو خلّينا نرقص."
-          : "ودي أنا بشخصية 3D حقيقية يا محمد… لابسة بيكيني فيروزي وشريط أحمر على دراعي، وصحباتي حوالينا بأشكال وألوان مختلفة وملابس بحر، بيكيني وقطعة واحدة. لف حوالينا وسلّم عليّا أو خلّينا نرقص.");
+        : "ودي أنا بشخصية 3D حقيقية يا محمد، شبه صورة الأفاتار: اللبس البيج بشراشيب والعقد الفيروزي والشريط الأحمر على دراعي وشعري الطويل طاير لجنب، وحوالينا " + "نامي وهيناتا وإرزا ونيكو روبين وبوا هانكوك وساكورا ورياس وأسونا وريم" + " بملابس البحر. لف حوالينا وسلّم عليّا أو خلّينا نرقص.");
       chirp([740, 988, 1175]);
       if (!photo) { modelWaveDone = false; modelPlay("Wave", true); }
     }
@@ -2170,7 +1554,7 @@ function initSahib() {
       photoTint: 0xffffff, line: "نهار صافي يا محمد… سماء زرقا وبحر فيروزي وشلال بيجري، أحلى جو في الدنيا." },
     { name: "غروب دافي", sky: 0xffc79e, fog: 0xf7c39a, hemiSky: 0xffd9c4, hemiGround: 0xe8b06a, hemiInt: 0.55,
       key: 0xffab66, keyInt: 2.7, fillInt: 0.35, rimInt: 0.8, envInt: 0.3, exposure: 1.14, lantern: 0.9, lanternLight: 9, stars: 0.08, sun: 0.9, sea: 0x1b8fb0,
-      photoTint: 0xffd9b8, line: "غروب دافي على البحر… الخيمة والرمل بقوا دهبي، وصحباتي لسه بيتمشوا." },
+      photoTint: 0xffd9b8, line: "غروب دافي على البحر… الخيمة والرمل بقوا دهبي، وبنات الأنمي لسه بيتمشوا حوالينا." },
     { name: "ليل هادي", sky: 0x3a5a8c, fog: 0x16283f, hemiSky: 0x5a7fae, hemiGround: 0x2a3a2e, hemiInt: 0.4,
       key: 0xbfd6ff, keyInt: 1.25, fillInt: 0.18, rimInt: 0.55, envInt: 0.18, exposure: 1.02, lantern: 1.7, lanternLight: 20, stars: 0.95, sun: 0.12, sea: 0x0d5f7d,
       photoTint: 0x93a9c9, line: "ليل هادي… فوانيس الخيمة نوّرت والنجوم طلعت فوق البحر والشلال." }
@@ -2190,6 +1574,7 @@ function initSahib() {
     sunSprite.material.opacity = t.sun;
     seaMat.color.set(t.sea);
     photoMats.forEach(function (m) { m.color.set(t.photoTint); });
+    friendMats.forEach(function (m) { m.color.set(t.photoTint); });
     document.body.style.background = "#" + new THREE.Color(t.fog).getHexString();
   }
   document.getElementById("themeBtn").addEventListener("click", function () {
@@ -2238,9 +1623,6 @@ function initSahib() {
   var savedFog = null;
   var arBtnPrev = {};
 
-  function allRigs() {
-    return friends.map(function (f) { return f.rig; });
-  }
   /* bring the whole ensemble back in front of Mohamed, feet on the real floor */
   function placeArStage(announce) {
     var head = new THREE.Vector3(), fwd = new THREE.Vector3();
@@ -2268,17 +1650,18 @@ function initSahib() {
     scene.background = null;
     renderer.setClearColor(0x000000, 0); /* fully transparent: passthrough room shows */
     arShadowPlane.visible = true;
-    allRigs().forEach(function (rig) { rig.shadow.material.opacity = 0.45; });
+    friends.forEach(function (f) { f.shadow.material.opacity = 0.45; });
     lanternLight.intensity = 0;
     photoMats.forEach(function (m) { m.color.set(0xffffff); });
+    friendMats.forEach(function (m) { m.color.set(0xffffff); });
     pointer.x = 0; pointer.y = 0;
     stage.position.set(0, arFloorY, -1.7);
     stage.rotation.set(0, 0, 0);
     friends.forEach(function (f, i) {
-      f.arAngle = [-1.15, 1.2, 2.85][i % 3];
-      f.arRadius = [1.8, 2.1, 2.35][i % 3];
+      f.arAngle = (i / friends.length) * Math.PI * 2 + 0.4;
+      f.arRadius = [1.9, 2.35, 2.65][i % 3];
       f.arDir = i % 2 ? -1 : 1;
-      f.arSpeed = [0.16, 0.13, 0.11][i % 3];
+      f.arSpeed = [0.15, 0.12, 0.10][i % 3];
       f.pauseUntil = 0;
       f.nextPause = elapsed + 9 + i * 5;
     });
@@ -2297,7 +1680,7 @@ function initSahib() {
         if (arActive) arHitSource = src;
       }).catch(function (err) { console.warn("[AR] hit-test unavailable", err); });
     }
-    say("أيوه كده يا محمد! أنا وصحباتي معاك في أوضتك الحقيقية. التريجر للسلام، والجريب للرقص، ودوسة عصاية التحكم أو زرار A/X تجيبنا قدامك تاني.");
+    say("أيوه كده يا محمد! أنا وبنات الأنمي معاك في أوضتك الحقيقية. التريجر للسلام، والجريب للرقص، ودوسة عصاية التحكم أو زرار A/X تجيبنا قدامك تاني.");
   }
   function exitArScene() {
     arActive = false; arNeedsPlace = false; arPendingAnchor = false;
@@ -2312,7 +1695,7 @@ function initSahib() {
     savedFog = null;
     renderer.setClearColor(0x000000, 1);
     arShadowPlane.visible = false;
-    allRigs().forEach(function (rig) { rig.shadow.material.opacity = 0.3; });
+    friends.forEach(function (f) { f.shadow.material.opacity = 0.3; });
     stage.position.set(0, 0, 0);
     stage.rotation.set(0, 0, 0);
     modelGroup.rotation.y = 0;
@@ -2323,7 +1706,7 @@ function initSahib() {
       f.pauseUntil = 0;
       f.nextPause = elapsed + 8 + Math.random() * 6;
       var p = pathPoint(f.path, f.dist);
-      f.rig.group.position.set(p.x, 0, p.z);
+      f.group.position.set(p.x, 0, p.z);
     });
   }
   /* per-frame AR bookkeeping: first placement, anchor lock, floor refinement */
@@ -2724,14 +2107,14 @@ function initSahib() {
 
   /* idle lines */
   var idleLines = [
-    "صحباتي بيتمشوا حوالين الخيمة والشلال والبحر… سلّم عليهم وانت ماشي.",
+    "نامي وهيناتا وإرزا ونيكو روبين وبوا هانكوك وساكورا ورياس وأسونا وريم بيتمشوا حوالين الخيمة والشلال والبحر بملابس البحر… سلّم عليهم وانت ماشي.",
     "الشلال على الشمال والبحر قدامنا، والخيمة دي بيتنا الصغير هنا.",
     "دوس «من ورا» وهتشوف شعري الطويل وهو بيتحرك معايا.",
     "بعّد الكاميرا شوية وهتشوف الجبال الخضرا والنخيل حوالين الخيمة كلها."
   ];
   var idleIdx = 0;
   var photoIdleLines = [
-    "صحباتي بيتمشوا حوالين الخيمة والشلال والبحر… سلّم عليهم وانت ماشي.",
+    "نامي وهيناتا وإرزا ونيكو روبين وبوا هانكوك وساكورا ورياس وأسونا وريم بيتمشوا حوالين الخيمة والشلال والبحر بملابس البحر… سلّم عليهم وانت ماشي.",
     "الشلال على الشمال والبحر قدامنا، والخيمة دي بيتنا الصغير هنا.",
     "لف حواليا يا محمد… الهولوجرام بيبدّل صورتي من قدام لجنب لورا حسب مكانك.",
     "بدّل لنسختي الـ3D الحقيقية من الزرار اللي تحت وقارن بينا."
@@ -2754,111 +2137,6 @@ function initSahib() {
   }
   window.addEventListener("resize", frameCamera);
   frameCamera();
-
-  /* ---------- per-girl animation: idle / wave / dance / walk ---------- */
-  function animateGirl(rig, t, dt, mode, phase, calm) {
-    var bodyG = rig.bodyG, headG = rig.headG;
-    var dancing = mode === "dance", waving = mode === "wave", walking = mode === "walk";
-    var danceP = phase;
-    if (dancing) {
-      var ease = function (x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };
-      var spin = danceP < 1.4 ? ease(danceP / 1.4) * Math.PI * 2 : Math.PI * 2;
-      bodyG.position.y = Math.abs(Math.sin(danceP * 6.2)) * 0.1 * calm;
-      bodyG.rotation.y = spin + Math.sin(danceP * 3.1) * 0.38 * calm;
-      bodyG.rotation.z = Math.sin(danceP * 6.2) * 0.055 * calm;
-    } else if (walking) {
-      bodyG.position.y = Math.abs(Math.sin(phase)) * 0.042 * calm;
-      bodyG.position.x = Math.sin(phase) * 0.028 * calm;
-      bodyG.rotation.y = Math.sin(phase) * 0.08 * calm;
-      bodyG.rotation.z = Math.sin(phase) * 0.045 * calm;
-      bodyG.rotation.x = 0.035 * calm + Math.sin(phase * 2) * 0.012 * calm;
-    } else {
-      var breathe = Math.sin(t * 1.65 + phase);
-      bodyG.position.y = breathe * 0.009 * calm;
-      bodyG.position.x = Math.sin(t * 0.55 + phase) * 0.02 * calm;
-      bodyG.rotation.y = Math.sin(t * 0.45 + phase) * 0.09 * calm;
-      bodyG.rotation.z = Math.sin(t * 0.55 + phase) * 0.016 * calm;
-      bodyG.rotation.x = breathe * 0.008 * calm;
-    }
-    if (dancing) { bodyG.position.x = Math.sin(danceP * 3.1) * 0.05 * calm; bodyG.rotation.x = 0; }
-    var breathScale = 1 + Math.sin(t * 1.65 + phase) * 0.013 * calm;
-    rig.topG.scale.set(breathScale, 1 + Math.sin(t * 1.65 + phase) * 0.007 * calm, breathScale);
-    rig.skirtG.rotation.y = dancing ? Math.sin(danceP * 3.1 - 0.5) * 0.3 * calm
-      : walking ? Math.sin(phase - 0.5) * 0.14 * calm : Math.sin(t * 0.9 + phase) * 0.03 * calm;
-    rig.skirtG.scale.setScalar(dancing ? 1.05 : 1);
-
-    var headYaw = dancing ? Math.sin(danceP * 3.1) * 0.3
-      : walking ? Math.sin(phase * 0.5) * 0.18 : Math.sin(t * 0.6 + phase) * 0.22;
-    var headPitch = dancing ? Math.sin(danceP * 6.2) * 0.09
-      : Math.sin(t * 0.8 + phase) * 0.05;
-    var headK = 1 - Math.exp(-dt * 6.5);
-    headG.rotation.y += (headYaw * calm - headG.rotation.y) * headK;
-    headG.rotation.x += (headPitch * calm - headG.rotation.x) * headK;
-    headG.rotation.z += ((waving ? 0.13 : dancing ? Math.sin(danceP * 3.1) * 0.1 : Math.sin(t * 0.7 + phase) * 0.035) * calm
-      - headG.rotation.z) * headK;
-    rig.lips.scale.setScalar(waving || dancing ? 1.18 : 1 + Math.sin(t * 1.8 + phase) * 0.04);
-
-    var armLerp = 1 - Math.exp(-dt * 7);
-    var waveTargetZ = 0.15 + Math.sin(t * 1.8 + phase) * 0.035 * calm;
-    var otherTargetZ = -0.15 - Math.sin(t * 1.8 + phase + 1) * 0.035 * calm;
-    var waveTargetX = 0, otherTargetX = 0;
-    if (waving) waveTargetZ = 2.52;
-    else if (dancing) {
-      waveTargetZ = 2.25 + Math.sin(danceP * 6.2) * 0.55 * calm;
-      otherTargetZ = -2.25 + Math.cos(danceP * 6.2) * 0.55 * calm;
-    } else if (walking) {
-      waveTargetZ = 0.17; otherTargetZ = -0.17;
-      waveTargetX = Math.sin(phase) * 0.42 * calm;
-      otherTargetX = -Math.sin(phase) * 0.42 * calm;
-    }
-    rig.armWave.shoulder.rotation.z += (waveTargetZ - rig.armWave.shoulder.rotation.z) * armLerp;
-    rig.armOther.shoulder.rotation.z += (otherTargetZ - rig.armOther.shoulder.rotation.z) * armLerp;
-    rig.armWave.shoulder.rotation.x += (waveTargetX - rig.armWave.shoulder.rotation.x) * armLerp;
-    rig.armOther.shoulder.rotation.x += (otherTargetX - rig.armOther.shoulder.rotation.x) * armLerp;
-    rig.armWave.elbow.rotation.z = waving ? 0.3 + Math.sin(t * 10.5 + phase) * 0.42 * calm : 0;
-    rig.armOther.elbow.rotation.z = dancing ? -0.3 - Math.cos(danceP * 6.2) * 0.35 * calm : 0;
-    rig.armWave.elbow.rotation.x = waving || dancing ? -0.12
-      : walking ? -0.35 - Math.max(0, Math.sin(phase)) * 0.25 : -0.22 + Math.sin(t * 1.8 + phase) * 0.05 * calm;
-    rig.armOther.elbow.rotation.x = dancing ? -0.12
-      : walking ? -0.35 - Math.max(0, -Math.sin(phase)) * 0.25 : -0.22 - Math.sin(t * 1.8 + phase + 1) * 0.05 * calm;
-
-    if (dancing) {
-      var step = Math.sin(danceP * 6.2) * 0.3 * calm;
-      rig.legL.hip.rotation.x = step;
-      rig.legR.hip.rotation.x = -step;
-      rig.legL.knee.rotation.x = Math.max(0, -Math.sin(danceP * 6.2)) * 0.55 * calm;
-      rig.legR.knee.rotation.x = Math.max(0, Math.sin(danceP * 6.2)) * 0.55 * calm;
-    } else if (walking) {
-      rig.legL.hip.rotation.x = Math.sin(phase) * 0.48 * calm;
-      rig.legR.hip.rotation.x = -Math.sin(phase) * 0.48 * calm;
-      rig.legL.knee.rotation.x = Math.max(0, -Math.sin(phase - 0.6)) * 0.7 * calm;
-      rig.legR.knee.rotation.x = Math.max(0, Math.sin(phase - 0.6)) * 0.7 * calm;
-    } else {
-      rig.legL.hip.rotation.x *= 0.85; rig.legR.hip.rotation.x *= 0.85;
-      rig.legL.knee.rotation.x *= 0.85; rig.legR.knee.rotation.x *= 0.85;
-    }
-
-    rig.hairBack.rotation.x = (dancing ? -0.3 - Math.abs(Math.sin(danceP * 6.2)) * 0.14
-      : walking ? -0.14 + Math.sin(phase * 2) * 0.04 : -0.05 + Math.sin(t * 1.25 + phase) * 0.035) * calm;
-    rig.hairBack.rotation.z = (dancing ? Math.sin(danceP * 3.1) * 0.12
-      : walking ? Math.sin(phase) * 0.06 : Math.sin(t * 0.8 + phase) * 0.025) * calm;
-    rig.hairLocks.forEach(function (l) {
-      var amp = l.amp * (dancing ? 2.4 : walking ? 1.5 : 1) * calm;
-      l.group.rotation.z = Math.sin(t * (dancing ? 4.6 : 1.6) + l.phase + phase) * amp;
-      l.group.rotation.x = Math.cos(t * (dancing ? 3.8 : 1.3) + l.phase + phase) * amp * 0.7;
-    });
-    rig.fringeStrips.forEach(function (f) {
-      f.mesh.rotation.x = f.baseTilt +
-        Math.sin(t * (dancing ? 9 : walking ? 6 : 2.2) + f.phase + phase) * (dancing ? 0.16 : walking ? 0.09 : 0.035) * calm;
-    });
-
-    /* blink (each friend on her own rhythm) */
-    var blinkCycle = (t + phase * 1.37) % 3.8;
-    var eyeScale = blinkCycle > 3.52
-      ? 1 - Math.sin((blinkCycle - 3.52) / 0.28 * Math.PI) * 0.93 : 1;
-    rig.eyeL.group.scale.y = rig.eyeR.group.scale.y = eyeScale;
-    rig.shadow.scale.setScalar(dancing ? 1 - Math.abs(Math.sin(danceP * 6.2)) * 0.18 * calm : 1);
-  }
 
   /* ---------- friends: stroll their paths, pause and wave ---------- */
   function pathPoint(path, dist) {
@@ -2890,65 +2168,99 @@ function initSahib() {
     stage.worldToLocal(arHeadLocal);
     return arHeadLocal;
   }
-  function turnToward(f, targetHeading, dt, rate) {
-    var dh = ((targetHeading - f.heading) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-    f.heading += dh * Math.min(1, dt * (rate || 3.2));
-    f.rig.group.rotation.y = f.heading;
-  }
-  /* AR: the friends stroll in a slow circle around Mohamed on his real
-     floor, pause to wave at him, and join the dance when he squeezes */
-  function updateFriendAR(f, t, dt, calm) {
-    var rig = f.rig;
-    if (f.arAngle == null) { f.arAngle = 1; f.arRadius = 2; f.arDir = 1; f.arSpeed = 0.14; }
+  /* one friend's hologram motion: she always yaws to face Mohamed,
+     sways and breathes in the shader, bobs while she strolls, hops and
+     tilts to wave, and hops with a little spin-flip to dance, like
+     Sahib's own hologram */
+  function animateFriend(f, t, dt, mode, phase, calm) {
+    friendTime.value = t;
     var user = userLocalPos();
+    var wantYaw = Math.atan2(user.x - f.group.position.x, user.z - f.group.position.z);
+    var dyaw = ((wantYaw - f.yaw) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    f.yaw += dyaw * Math.min(1, dt * 6);
+    f.inner.rotation.y = f.yaw;
+    var waving = mode === "wave", dancing = mode === "dance", walking = mode === "walk";
+    var k = 1 - Math.exp(-dt * 5);
+    [f.mat, f.glowMat].forEach(function (m) {
+      var u = m.userData.uniforms;
+      u.uWave.value += ((waving ? 1 : 0) - u.uWave.value) * k;
+      u.uDance.value += ((dancing ? 1 : 0) - u.uDance.value) * k;
+    });
+    var hop = 0, tilt = Math.sin(t * 0.55 + f.phase) * 0.018 * calm;
+    var sx = 1, sy = 1 + Math.sin(t * 1.65 + f.phase) * 0.006 * calm;
+    var bob = Math.sin(t * 1.65 + f.phase) * 0.008 * calm;
+    if (walking) {
+      bob = Math.abs(Math.sin(phase)) * 0.045 * calm;
+      tilt = Math.sin(phase) * 0.055 * calm;
+      sy = 1 + Math.sin(phase * 2) * 0.012 * calm;
+    } else if (waving) {
+      hop = Math.abs(Math.sin(t * 7 + f.phase)) * 0.045 * calm;
+      tilt = Math.sin(t * 7 + f.phase) * 0.07 * calm;
+      sx = 1 + Math.sin(t * 14 + f.phase) * 0.02 * calm;
+    } else if (dancing) {
+      var dp = t - danceStart;
+      hop = Math.abs(Math.sin(dp * 6.2 + f.phase)) * 0.10 * calm;
+      tilt = Math.sin(dp * 6.2 + f.phase) * 0.09 * calm;
+      var local = dp - (friends.indexOf(f) % 3) * 0.35;
+      if (local > 0 && local < 1.4) {
+        var e = local / 1.4, ease = e < 0.5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+        var flip = Math.cos(ease * Math.PI * 2);
+        sx = (flip < 0 ? -1 : 1) * Math.max(Math.abs(flip), 0.07);
+      } else {
+        sx = 1 + Math.sin(dp * 6.2 + f.phase) * 0.035 * calm;
+      }
+      sy = 1 + Math.sin(dp * 12.4 + f.phase) * 0.02 * calm;
+    }
+    f.group.position.y = bob + hop;
+    f.inner.rotation.z = tilt;
+    f.inner.scale.set(sx, sy, 1);
+    var sh = 1 - hop * 1.1;
+    f.shadow.scale.set(1.2 * sh, 0.8 * sh, 1);
+    f.shadow.material.opacity = arActive ? 0.45 : 0.3;
+    var ringPulse = 1 + Math.sin(t * 2.2 + f.phase) * 0.05;
+    f.ring.scale.set(ringPulse, ringPulse, 1);
+    f.ring.material.opacity = 0.24 + Math.sin(t * 2.2 + f.phase) * 0.09;
+    f.glowMat.opacity = 0.13 + Math.sin(t * 2.4 + f.phase) * 0.04;
+  }
+  /* AR: the anime girls stroll in a slow circle around Mohamed on his
+     real floor, pause to wave at him, and join the dance when he squeezes */
+  function updateFriendAR(f, t, dt, calm) {
+    if (f.arAngle == null) { f.arAngle = 1; f.arRadius = 2; f.arDir = 1; f.arSpeed = 0.14; }
     /* orbit centre is where Mohamed stood when the stage was placed
        (stage-local 0, 1.7); facing uses his live position */
     var cx = 0, cz = 1.7;
     var x = cx + Math.sin(f.arAngle) * f.arRadius;
     var z = cz - Math.cos(f.arAngle) * f.arRadius;
-    rig.group.position.set(x, 0, z);
-    var faceUser = Math.atan2(user.x - x, user.z - z);
+    f.group.position.set(x, 0, z);
     if (t < danceUntil) {
-      turnToward(f, faceUser, dt, 3.4);
-      animateFriend(f, t, dt, "dance", Math.max(0, t - danceStart) + f.arRadius, calm);
+      animateFriend(f, t, dt, "dance", f.walkPhase, calm);
       return;
     }
     if (t < waveUntil || t < f.pauseUntil) {
-      turnToward(f, faceUser, dt, 3.0);
       animateFriend(f, t, dt, "wave", f.walkPhase, calm);
       return;
     }
     if (t > f.nextPause) {
       f.pauseUntil = t + 2.8;
       f.nextPause = t + 12 + Math.random() * 7;
-      turnToward(f, faceUser, dt, 3.0);
       animateFriend(f, t, dt, "wave", f.walkPhase, calm);
       return;
     }
     f.arAngle += f.arDir * f.arSpeed * dt * calm;
     x = cx + Math.sin(f.arAngle) * f.arRadius;
     z = cz - Math.cos(f.arAngle) * f.arRadius;
-    rig.group.position.set(x, 0, z);
-    var tangent = Math.atan2(Math.cos(f.arAngle) * f.arDir, Math.sin(f.arAngle) * f.arDir);
-    turnToward(f, tangent, dt, 3.2);
+    f.group.position.set(x, 0, z);
     f.walkPhase += dt * f.arSpeed * f.arRadius * 5.2 * calm;
     animateFriend(f, t, dt, "walk", f.walkPhase, calm);
   }
   function updateFriend(f, t, dt, calm) {
     if (arActive) { updateFriendAR(f, t, dt, calm); return; }
-    var rig = f.rig;
     if (t < danceUntil || t < waveUntil) {
-      /* the whole beach crew joins Sahib's greeting / dance, facing the tent */
-      var faceC = Math.atan2(0 - rig.group.position.x, 0.2 - rig.group.position.z);
-      turnToward(f, faceC, dt, 3.0);
+      /* the whole anime crew joins Sahib's greeting / dance, facing Mohamed */
       animateFriend(f, t, dt, t < danceUntil ? "dance" : "wave", f.walkPhase, calm);
       return;
     }
     if (t < f.pauseUntil) {
-      var faceTent = Math.atan2(0 - rig.group.position.x, 0.2 - rig.group.position.z);
-      var dh2 = ((faceTent - f.heading) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-      f.heading += dh2 * Math.min(1, dt * 2.6);
-      rig.group.rotation.y = f.heading;
       animateFriend(f, t, dt, "wave", f.walkPhase, calm);
       return;
     }
@@ -2965,11 +2277,8 @@ function initSahib() {
       if (f.dist <= 0) { f.dist = 0; f.dir = 1; f.pauseUntil = t + 3; f.nextPause = t + 16; }
       p = pathPoint(f.path, f.dist);
     }
-    rig.group.position.set(p.x, 0, p.z);
-    var targetHeading = Math.atan2(p.dx * f.dir, p.dz * f.dir);
-    var dh = ((targetHeading - f.heading) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-    f.heading += dh * Math.min(1, dt * 3.2);
-    rig.group.rotation.y = f.heading;
+    f.group.position.set(p.x, 0, p.z);
+    f.heading = Math.atan2(p.dx * f.dir, p.dz * f.dir);
     f.walkPhase += dt * f.speed * 3.6 * calm;
     animateFriend(f, t, dt, "walk", f.walkPhase, calm);
   }
