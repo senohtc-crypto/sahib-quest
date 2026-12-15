@@ -173,7 +173,7 @@
 </style>
 </head>
 <body>
-<div id="scene" aria-label="مشهد ثلاثي الأبعاد: صاحب بصورة الأفاتار الأصلية واقفة في خيمة واسعة على البحر وبتتحرك، وصحباتها بشخصيات ثلاثية الأبعاد حقيقية بأشكال وألوان مختلفة ولبس بحر بيتمشوا حوالين الخيمة والشلال والشاطئ، مع زرار للتبديل لنسختها الـ3D ببيكيني فيروزي وشريط أحمر على دراعها"></div>
+<div id="scene" aria-label="مشهد ثلاثي الأبعاد: صاحب بصورة الأفاتار الأصلية واقفة في خيمة واسعة على البحر وبتتحرك، وصحباتها بشخصيات ثلاثية الأبعاد حقيقية بأشكال وألوان مختلفة ولبس بحر بيتمشوا حوالين الخيمة والشلال والشاطئ، مع زرار للتبديل لنسختها الـ3D الحقيقية شبه صورة الأفاتار باللبس البيج بشراشيب والعقد الفيروزي والشريط الأحمر"></div>
 
 <header class="hud-top">
   <h1>أهلًا يا محمد، أنا <span class="accent">صاحب</span>… في الخيمة على البحر!</h1>
@@ -223,8 +223,12 @@
 </script>
 
 <script src="three.min.js"></script>
-<!-- real character model data, split into 3 parts (each < 1.4 MB) so every
-     published file fits GitHub's upload limit; defer keeps the 1-2-3 order -->
+<!-- model data, split into parts (each < 1.4 MB) so every published file
+     fits GitHub's upload limit; defer keeps the load order: the new avatar
+     model (main character) first, then the older character model that her
+     three friends are cloned from -->
+<script src="avatar-data-1.js" defer></script>
+<script src="avatar-data-2.js" defer></script>
 <script src="character-data-1.js" defer></script>
 <script src="character-data-2.js" defer></script>
 <script src="character-data-3.js" defer></script>
@@ -1440,29 +1444,30 @@ function initSahib() {
   var stage = new THREE.Group(); scene.add(stage);
 
   /* ---------- the real 3D character ----------
-     A sculpted, rigged model (character.glb: Mixamo skeleton, 1.725 m,
-     faces +Z, origin at the floor) replaces the old code-drawn girl.
-     The GLB travels embedded as base64 in a sidecar script, which the
-     single-file export inlines as a data URI (same as the three.js bundle).
-     (Never write an asset path in a comment here: the exporter replaces
-     every occurrence of the path with the whole file, duplicating it.)
-     so the GitHub Pages copy carries her too. Slimmed to ~2.5 MB (WebP
-     textures at most 512px, morph targets and unused clips removed;
-     Idle, Wave, Walk, both dances, Look around and Talk kept) so the exported
-     single file stays well under GitHub's per-file upload limit. She loads in the background
-     while the avatar-photo hologram (the default) is already on stage;
-     if loading fails, the hologram simply stays. Scale 0.97 puts the top
-     of her head at ~1.67 m, level with Mohamed's eyes.
-     She wears a turquoise bikini (the model's own garments recolored in
-     the shader, so nothing floats) with her skinned red armbands, bare
-     feet and long black wavy hair; the beaded necklace is hidden. Her
-     three friends are SkeletonUtils clones of this same model (no extra
-     model files): non-uniform scale makes one tall and slim, one short,
-     one fuller; material tints give light / dark / tan skin and blonde /
-     black / auburn hair; two wear bikinis (coral, yellow) and one a
-     magenta one-piece. They Walk / Wave / Dance with the model's clips;
-     until the model loads (or if it fails) the code-drawn friends stroll
-     instead, so the scene is never empty. */
+     Two rigged models travel embedded as base64 in sidecar scripts, which
+     the single-file export inlines as data URIs (same as the three.js
+     bundle). (Never write an asset path in a comment here: the exporter
+     replaces every occurrence of the path with the whole file, duplicating
+     it.) Both are split into parts under 1.4 MB so every published file
+     fits GitHub's per-file upload limit.
+     MAIN: the new avatar model, generated from her avatar photo and rigged
+     with a 23-joint Mixamo skeleton (1.67 m, faces +Z, origin at the
+     floor): dark skin, long black hair flowing to one side, beige fringed
+     outfit, turquoise necklace, red armbands, bare feet. Packed to
+     ~1.1 MB (WebP textures 1024/512px, quantized geometry; Idle, Wave,
+     Walk and both dances). She loads first, in the background, while the
+     avatar-photo hologram (the default) is already on stage; her feet sit
+     4.5 cm under the origin in Idle/Wave, so she is lifted by that much.
+     FRIENDS: the older sculpted model (1.725 m, same Mixamo-style rig)
+     loads after her and only feeds the three friends: SkeletonUtils clones
+     with non-uniform scale (tall+slim / short / fuller), material tints
+     (light / dark / tan skin, blonde / black / auburn hair) and swimwear
+     recolored in the shader (coral bikini, yellow bikini, magenta
+     one-piece). They Walk / Wave / Dance with that model's clips; until
+     it loads (or if it fails) the code-drawn friends stroll instead, so
+     the scene is never empty. If the avatar model itself fails, the older
+     model steps in as the main character too (turquoise bikini look), and
+     only if both fail does the hologram simply stay. */
   var modelGroup = new THREE.Group();
   modelGroup.position.set(0, 0, 0.2);
   modelGroup.visible = false;        /* photo mode is the default */
@@ -1471,7 +1476,7 @@ function initSahib() {
     new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
   modelBlobShadow.rotation.x = -Math.PI / 2;
   modelBlobShadow.position.y = 0.045;
-  modelBlobShadow.scale.set(1.15, 0.85, 1);
+  modelBlobShadow.scale.set(1.3, 0.9, 1);
   modelGroup.add(modelBlobShadow);
   var modelReady = false, modelFailed = false, modelPending = false;
   var modelMixer = null, modelActions = {}, modelCurrent = null, modelCurrentName = "";
@@ -1505,8 +1510,10 @@ function initSahib() {
     modelCurrentName = name;
   }
 
-  /* ---------- swimwear + beach friends from the same model ----------
-     No pinned-on accessories: the old torus necklace / sash / armband and
+  /* ---------- swimwear + beach friends from the older model ----------
+     The avatar main character keeps her own outfit untouched; this
+     dressing is for her friends (and the fallback main). No pinned-on
+     accessories: the old torus necklace / sash / armband and
      fringe rings only followed bone positions, so they showed up as
      floating circles while dancing. Instead the model's own tank-top and
      skirt geometry is recolored in the shader by local height, turning it
@@ -1690,9 +1697,17 @@ function initSahib() {
     f.real.mixer.update(dt * (reduced ? 0.5 : 1));
     f.real.blob.material.opacity = arActive ? 0.45 : 0.3;
   }
-  function onModelLoaded(gltf) {
-    var model = gltf.scene;
-    model.scale.setScalar(0.97);
+  /* main character install, shared by the avatar model (normal path) and
+     the older model (fallback if the avatar data ever fails to load) */
+  var mainIsAvatar = false, avatarFailed = false;
+  function installMainModel(model, clips, isAvatar) {
+    mainIsAvatar = isAvatar;
+    if (isAvatar) {
+      model.scale.setScalar(1);      /* 1.67 m already: level with his eyes */
+      model.position.y = 0.045;      /* her Idle/Wave feet sit below origin */
+    } else {
+      model.scale.setScalar(0.97);
+    }
     model.traverse(function (obj) {
       if (!obj.isMesh) return;
       obj.castShadow = true;
@@ -1701,18 +1716,16 @@ function initSahib() {
       var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       mats.forEach(function (m) {
         if (!m) return;
-        dressMaterial(m, MAIN_SWIM, true);   /* turquoise bikini, red armbands, no necklace */
+        if (!isAvatar) dressMaterial(m, MAIN_SWIM, true);   /* fallback: turquoise bikini, red armbands, no necklace */
         if (m.transparent) m.depthWrite = false;
         if ("envMapIntensity" in m) m.envMapIntensity = 0.55;
       });
     });
     modelGroup.add(model);
-    mainModelRef = model;
-    realClips = gltf.animations;
-    addPelvisSkin(model, MAIN_SWIM);
-    createRealFriends();   /* same model, three swim looks, takes over from the drawn rigs */
+    if (!isAvatar) addPelvisSkin(model, MAIN_SWIM);
     modelMixer = new THREE.AnimationMixer(model);
-    gltf.animations.forEach(function (clip) {
+    modelActions = {};
+    clips.forEach(function (clip) {
       modelActions[clip.name] = modelMixer.clipAction(clip);
     });
     modelMixer.addEventListener("finished", function (e) {
@@ -1724,7 +1737,10 @@ function initSahib() {
       }
     });
     modelReady = true;
-    setModelStatus("الشخصية الـ3D بالبيكيني الفيروزي وصحباتها بملابس البحر جاهزين، بدّل لها من الزرار اللي تحت", "ready", true);
+    setModelStatus(isAvatar
+      ? "الشخصية الـ3D الجديدة شبه الأفاتار جاهزة، بدّل لها من الزرار اللي تحت"
+      : "الشخصية الـ3D بالبيكيني الفيروزي وصحباتها بملابس البحر جاهزين، بدّل لها من الزرار اللي تحت",
+      "ready", true);
     modelPlay("Idle", false);
     nextIdleVariantAt = elapsed + 11;
     if (modelPending) {
@@ -1734,8 +1750,24 @@ function initSahib() {
       modelGroup.visible = true;
     }
   }
-  function onModelError(err) {
-    console.warn("[model] real 3D character failed to load", err);
+  function onAvatarLoaded(gltf) {
+    installMainModel(gltf.scene, gltf.animations, true);
+    loadFriendsModel();   /* her friends follow right behind */
+  }
+  function onAvatarError(err) {
+    console.warn("[model] avatar 3D character failed to load, falling back", err);
+    avatarFailed = true;
+    loadFriendsModel();   /* the older model becomes main + friends */
+  }
+  function onFriendsModelLoaded(gltf) {
+    mainModelRef = gltf.scene;
+    realClips = gltf.animations;
+    if (avatarFailed && !modelReady) installMainModel(gltf.scene, gltf.animations, false);
+    createRealFriends();   /* three swim looks take over from the drawn rigs */
+  }
+  function onFriendsModelError(err) {
+    console.warn("[model] friends model failed to load", err);
+    if (modelReady) return;   /* avatar main is up; drawn friends keep strolling */
     modelFailed = true;
     setModelStatus("الشخصية الـ3D الحقيقية ما اتحمّلتش، صورة الأفاتار شغالة زي ما هي", "error", true);
     if (modelPending || charMode === "3d") {
@@ -1744,18 +1776,24 @@ function initSahib() {
       say("معلش يا محمد، الشخصية الـ3D الحقيقية ما اتحمّلتش المرة دي، ففضلت قدامك بصورة الأفاتار الهولوجرام.");
     }
   }
+  function parseGlbB64(globalName, onLoad, onError) {
+    if (!window[globalName] || !THREE.GLTFLoader) { onError("model data missing"); return; }
+    try {
+      var bin = atob(window[globalName]);
+      window[globalName] = null;
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      new THREE.GLTFLoader().parse(bytes.buffer, "", onLoad, onError);
+    } catch (e) { onError(e); }
+  }
+  function loadFriendsModel() {
+    parseGlbB64("SAHIB_CHARACTER_GLB_B64", onFriendsModelLoaded, onFriendsModelError);
+  }
   function loadRealModel() {
-    if (!window.SAHIB_CHARACTER_GLB_B64 || !THREE.GLTFLoader) { onModelError("model data missing"); return; }
     setModelStatus("بنجهّز الشخصية الـ3D الحقيقية…", "", false);
     /* let the hologram paint and move first, then decode + parse */
     setTimeout(function () {
-      try {
-        var bin = atob(window.SAHIB_CHARACTER_GLB_B64);
-        window.SAHIB_CHARACTER_GLB_B64 = null;
-        var bytes = new Uint8Array(bin.length);
-        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        new THREE.GLTFLoader().parse(bytes.buffer, "", onModelLoaded, onModelError);
-      } catch (e) { onModelError(e); }
+      parseGlbB64("SAHIB_AVATAR_GLB_B64", onAvatarLoaded, onAvatarError);
     }, 450);
   }
   /* per-frame: pick her clip from the shared wave/dance timers, crossfade,
@@ -1768,9 +1806,10 @@ function initSahib() {
       if (!modelWaveDone) modelPlay("Wave", true);
     } else if (modelCurrentName !== "Idle" && modelCurrentName !== "Look around" && modelCurrentName !== "Talk") {
       modelPlay("Idle", false);
-    } else if (modelCurrentName === "Idle" && t > nextIdleVariantAt) {
+    } else if (modelCurrentName === "Idle" && t > nextIdleVariantAt &&
+               (modelActions["Look around"] || modelActions["Talk"])) {
       idleVariantFlip = !idleVariantFlip;
-      modelPlay(idleVariantFlip ? "Look around" : "Talk", true);
+      modelPlay(idleVariantFlip && modelActions["Look around"] ? "Look around" : "Talk", true);
       nextIdleVariantAt = t + 18 + Math.random() * 10;
     }
     modelMixer.update(dt * (reduced ? 0.5 : 1));
@@ -2073,7 +2112,9 @@ function initSahib() {
     if (announce) {
       say(photo
         ? "دي أنا بصورة الأفاتار الأصلية يا محمد، هولوجرام متعدد الزوايا… لف حواليا وهتشوفني من الجنب ومن ورا، وأنا بتمايل وأتنفس وشعري بيطير."
-        : "ودي أنا بشخصية 3D حقيقية يا محمد… لابسة بيكيني فيروزي وشريط أحمر على دراعي، وصحباتي حوالينا بأشكال وألوان مختلفة وملابس بحر، بيكيني وقطعة واحدة. لف حوالينا وسلّم عليّا أو خلّينا نرقص.");
+        : mainIsAvatar
+          ? "ودي أنا بشخصية 3D حقيقية يا محمد، شبه صورة الأفاتار: اللبس البيج بشراشيب والعقد الفيروزي والشريط الأحمر على دراعي وشعري الطويل طاير لجنب، وصحباتي حوالينا بملابس البحر. لف حوالينا وسلّم عليّا أو خلّينا نرقص."
+          : "ودي أنا بشخصية 3D حقيقية يا محمد… لابسة بيكيني فيروزي وشريط أحمر على دراعي، وصحباتي حوالينا بأشكال وألوان مختلفة وملابس بحر، بيكيني وقطعة واحدة. لف حوالينا وسلّم عليّا أو خلّينا نرقص.");
       chirp([740, 988, 1175]);
       if (!photo) { modelWaveDone = false; modelPlay("Wave", true); }
     }
