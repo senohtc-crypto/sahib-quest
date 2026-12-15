@@ -224,7 +224,7 @@
 
 <script src="three.min.js"></script>
 <!-- model data, split into parts (each < 1.4 MB) so every published file
-     fits GitHub's upload limit; defer keeps the load order: the new avatar
+     fits GitHub's upload limit; defer keeps the load order: the v2 avatar
      model (main character) first, then the older character model that her
      three friends are cloned from -->
 <script src="avatar-data-1.js" defer></script>
@@ -1450,12 +1450,13 @@ function initSahib() {
      replaces every occurrence of the path with the whole file, duplicating
      it.) Both are split into parts under 1.4 MB so every published file
      fits GitHub's per-file upload limit.
-     MAIN: the new avatar model, generated from her avatar photo and rigged
+     MAIN: the v2 avatar model, generated from her avatar photo and rigged
      with a 23-joint Mixamo skeleton (1.67 m, faces +Z, origin at the
      floor): dark skin, long black hair flowing to one side, beige fringed
-     outfit, turquoise necklace, red armbands, bare feet. Packed to
-     ~1.1 MB (WebP textures 1024/512px, quantized geometry; Idle, Wave,
-     Walk and both dances). She loads first, in the background, while the
+     outfit, turquoise necklace, red armbands, bare feet. Slimmer body,
+     smoother surface and re-weighted skinning than v1, packed to ~1.48 MB
+     (WebP textures 2048/512px at full size, quantized geometry; Idle,
+     Wave, Walk and both dances). She loads first, in the background, while the
      avatar-photo hologram (the default) is already on stage; her feet sit
      4.5 cm under the origin in Idle/Wave, so she is lifted by that much.
      FRIENDS: the older sculpted model (1.725 m, same Mixamo-style rig)
