@@ -1980,9 +1980,10 @@ function initSahib() {
   var arBtn = document.getElementById("arBtn");
   var EYE_HEIGHT = 1.67;   /* Mohamed's eye level in VR: level with her head */
   var vrEyeOffset = 0;     /* calibrated dolly lift so the eye sits at EYE_HEIGHT */
-  var xrEyeTarget = null;  /* smooth-raise target after calibration */
+  var xrEyeTarget = null;  /* desired head height while calibration settles */
   var xrCalib = null;      /* head-pose sampling: { mode, sum, n } */
-  var xrPitch = 0;         /* accumulated right-stick pitch, clamped */
+  var xrYaw = 0;           /* right-stick yaw, kept separate from pitch */
+  var xrPitch = 0;         /* right-stick pitch, clamped, with no horizon roll */
   var xrEntering = false;
   var xrPendingMode = null;
   /* AR state */
@@ -2194,15 +2195,14 @@ function initSahib() {
     }
     if (xrMode === "ar") {
       dolly.position.set(0, 0, 0);
-      dolly.rotation.set(0, 0, 0);
+      resetXrView();
       enterArScene(session);
     } else {
       dolly.position.set(0, vrEyeOffset, 2.9);
-      dolly.rotation.set(0, 0, 0);
-      xrPitch = 0;
+      resetXrView();
       xrEyeTarget = null;
       xrCalib = { mode: "vr", sum: 0, n: 0 };
-      say("أيوه كده! إنت معايا في الخيمة بجد يا جعلي، واقفين قصاد بعض. الدراع الشمال للحركة، واليمين للف وبص فوق وتحت، والتريجر للسلام والجريب للرقص.");
+      say("أيوه كده! إنت معايا في الخيمة بجد يا جعلي، واقفين قصاد بعض. التحكم زي الألعاب: عصاية الشمال للحركة، وعصاية اليمين لتغيير زاوية الرؤية يمين وشمال وفوق وتحت، والتريجر للسلام والجريب للرقص.");
     }
   });
   renderer.xr.addEventListener("sessionend", function () {
@@ -2210,11 +2210,10 @@ function initSahib() {
     if (wasAr) exitArScene();
     xrMode = null; xrPendingMode = null;
     dolly.position.set(0, 0, 0);
-    dolly.rotation.set(0, 0, 0);
+    resetXrView();
     vrEyeOffset = 0;
     xrEyeTarget = null;
     xrCalib = null;
-    xrPitch = 0;
     orbit.enabled = true;
     updateCamera();
     say(wasAr
@@ -2385,74 +2384,108 @@ function initSahib() {
   vrBtn.addEventListener("click", function () { enterXR("vr"); });
   arBtn.addEventListener("click", function () { enterXR("ar"); });
   var xrForward = new THREE.Vector3(), xrRight = new THREE.Vector3(), xrHead = new THREE.Vector3();
-  var xrQuat = new THREE.Quaternion(), xrOffset = new THREE.Vector3();
+  var xrDelta = new THREE.Vector3(), xrOffset = new THREE.Vector3();
+  var xrEuler = new THREE.Euler(0, 0, 0, "YXZ");
   var Y_AXIS = new THREE.Vector3(0, 1, 0);
-  function stickAxes(gp) {
-    if (!gp || !gp.axes) return null;
-    if (gp.axes.length >= 4) return { x: gp.axes[2], y: gp.axes[3] };
-    if (gp.axes.length >= 2) return { x: gp.axes[0], y: gp.axes[1] };
-    return null;
+  function resetXrView() {
+    xrYaw = 0;
+    xrPitch = 0;
+    dolly.quaternion.identity();
   }
-  function deadzone(v) {
-    var a = Math.abs(v || 0);
-    return a < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82;
-  }
-  /* rotate the dolly around Mohamed's head, so turning/pitching never
-     swings him around the tent origin */
-  function rotateAroundHead(axis, angle) {
-    if (!angle) return;
+  /* Rebuild the view from separate yaw + pitch values (YXZ), pivoting on
+     Mohamed's head. Composing one-off axis rotations instead would let a
+     pitch after a turn tilt the horizon; this keeps it level. */
+  function applyXrViewAroundHead() {
     camera.getWorldPosition(xrHead);
-    xrOffset.copy(dolly.position).sub(xrHead).applyAxisAngle(axis, angle);
-    dolly.position.copy(xrHead).add(xrOffset);
-    xrQuat.setFromAxisAngle(axis, angle);
-    dolly.quaternion.premultiply(xrQuat);
+    xrEuler.set(xrPitch, xrYaw, 0);
+    dolly.quaternion.setFromEuler(xrEuler);
+    xrOffset.copy(camera.position).applyQuaternion(dolly.quaternion);
+    dolly.position.copy(xrHead).sub(xrOffset);
   }
-  /* game-style controls in VR: left stick moves relative to gaze,
-     right stick smooth-turns and pitches the view */
+  function sourceHand(src) {
+    if (src.handedness === "left" || src.handedness === "right") return src.handedness;
+    var profiles = (src.profiles || []).join(" ").toLowerCase();
+    if (profiles.indexOf("left") !== -1) return "left";
+    if (profiles.indexOf("right") !== -1) return "right";
+    return "";
+  }
+  /* Quest thumbsticks use axes[2]/axes[3] in the xr-standard mapping.
+     A radial deadzone plus a gentle response curve gives fine control near
+     the centre without making diagonal movement faster than straight. */
+  function stickVector(gp) {
+    if (!gp || !gp.axes || gp.axes.length < 2) return null;
+    var pair = gp.axes.length >= 4 ? 2 : 0;
+    var x = THREE.MathUtils.clamp(Number(gp.axes[pair]) || 0, -1, 1);
+    var y = THREE.MathUtils.clamp(Number(gp.axes[pair + 1]) || 0, -1, 1);
+    var magnitude = Math.hypot(x, y);
+    if (magnitude < 0.16) return { x: 0, y: 0 };
+    var scaled = Math.min(1, (magnitude - 0.16) / 0.84);
+    var curved = Math.pow(scaled, 1.3);
+    return { x: x / magnitude * curved, y: y / magnitude * curved };
+  }
+  /* Game-style controls in VR, exactly as Mohamed asked:
+     left stick = move (forward/back + strafe, relative to where he looks),
+     right stick = look (left/right turns, up/down changes the view angle).
+     AR deliberately keeps physical movement through the real room instead. */
   function xrControls(dt) {
     var session = renderer.xr.getSession();
     if (!session || !session.inputSources) return;
-    var left = null, right = null;
+    var left = null, right = null, unhanded = [];
     for (var i = 0; i < session.inputSources.length; i++) {
       var src = session.inputSources[i];
-      if (!src.gamepad) continue;
-      if (src.handedness === "left") left = src.gamepad;
-      else if (src.handedness === "right") right = src.gamepad;
-      else if (!left) left = src.gamepad;
+      if (!src.gamepad || src.gamepad.connected === false) continue;
+      if ((src.profiles || []).join(" ").toLowerCase().indexOf("hand") !== -1) continue;
+      var hand = sourceHand(src);
+      if (hand === "left") left = src.gamepad;
+      else if (hand === "right") right = src.gamepad;
+      else unhanded.push(src.gamepad);
     }
-    var la = stickAxes(left), ra = stickAxes(right);
-    if (la) {
-      var moveX = deadzone(la.x), moveY = deadzone(la.y);
-      if (moveX || moveY) {
-        camera.getWorldDirection(xrForward);
-        xrForward.y = 0;
-        if (xrForward.lengthSq() > 0.0001) {
-          xrForward.normalize();
-          xrRight.crossVectors(xrForward, Y_AXIS);
-          var speed = 1.8 * dt;
-          dolly.position.addScaledVector(xrForward, -moveY * speed);
-          dolly.position.addScaledVector(xrRight, moveX * speed);
-          var d = Math.hypot(dolly.position.x - 4, dolly.position.z + 1);
-          if (d > 23) {
-            dolly.position.x = 4 + (dolly.position.x - 4) * 23 / d;
-            dolly.position.z = -1 + (dolly.position.z + 1) * 23 / d;
-          }
-        }
-      }
+    unhanded.forEach(function (gp) {
+      if (!left) left = gp;
+      else if (!right) right = gp;
+    });
+
+    /* right stick first, so movement below follows the newest view angle */
+    var look = stickVector(right);
+    if (look && (look.x || look.y)) {
+      xrYaw -= look.x * 2.25 * dt;          /* push right: view turns right */
+      xrYaw = Math.atan2(Math.sin(xrYaw), Math.cos(xrYaw));
+      xrPitch = THREE.MathUtils.clamp(
+        xrPitch - look.y * 1.55 * dt, -1.15, 1.15);  /* push up: look up */
+      applyXrViewAroundHead();
     }
-    if (ra) {
-      var turnX = deadzone(ra.x), turnY = deadzone(ra.y);
-      if (turnX) rotateAroundHead(Y_AXIS, -turnX * 1.9 * dt);
-      if (turnY) {
-        var want = THREE.MathUtils.clamp(xrPitch - turnY * 1.35 * dt, -0.65, 0.65);
-        var delta = want - xrPitch;
-        if (delta) {
-          camera.getWorldDirection(xrForward);
-          xrRight.crossVectors(xrForward, Y_AXIS).normalize();
-          rotateAroundHead(xrRight, delta);
-          xrPitch = want;
-        }
+
+    var move = stickVector(left);
+    if (move && (move.x || move.y)) {
+      camera.getWorldDirection(xrForward);
+      xrForward.y = 0;
+      if (xrForward.lengthSq() < 0.0025) {
+        /* looking almost straight up/down: fall back to the stick-turned facing */
+        xrForward.set(-Math.sin(xrYaw), 0, -Math.cos(xrYaw));
+      } else {
+        xrForward.normalize();
       }
+      xrRight.crossVectors(xrForward, Y_AXIS);
+      xrDelta.set(0, 0, 0)
+        .addScaledVector(xrForward, -move.y)  /* push up: walk forward */
+        .addScaledVector(xrRight, move.x)     /* push right: strafe right */
+        .multiplyScalar(2.6 * dt);
+
+      /* keep his head on/around the island without snapping him back if he
+         has physically stepped outside the boundary in roomscale */
+      camera.getWorldPosition(xrHead);
+      var centerX = 3, centerZ = -4, radiusX = 23, radiusZ = 17;
+      var currentNorm = Math.pow((xrHead.x - centerX) / radiusX, 2) +
+        Math.pow((xrHead.z - centerZ) / radiusZ, 2);
+      var targetX = xrHead.x + xrDelta.x, targetZ = xrHead.z + xrDelta.z;
+      var targetNorm = Math.pow((targetX - centerX) / radiusX, 2) +
+        Math.pow((targetZ - centerZ) / radiusZ, 2);
+      if (currentNorm <= 1 && targetNorm > 1) {
+        var boundaryScale = 1 / Math.sqrt(targetNorm);
+        xrDelta.x = centerX + (targetX - centerX) * boundaryScale - xrHead.x;
+        xrDelta.z = centerZ + (targetZ - centerZ) * boundaryScale - xrHead.z;
+      }
+      dolly.position.add(xrDelta);
     }
   }
   /* measure the real head pose and lift the dolly so Mohamed's eye sits at
@@ -2460,23 +2493,28 @@ function initSahib() {
   function calibrateEye(dt) {
     if (xrCalib && xrCalib.mode === "vr") {
       camera.getWorldPosition(xrHead);
-      xrCalib.sum += xrHead.y - dolly.position.y;
+      xrCalib.sum += xrHead.y;
       xrCalib.n++;
       if (xrCalib.n >= 30) {
-        var avgPose = xrCalib.sum / xrCalib.n;
-        vrEyeOffset = THREE.MathUtils.clamp(EYE_HEIGHT - avgPose, -0.25, 1.85);
-        xrEyeTarget = vrEyeOffset;
+        vrEyeOffset = THREE.MathUtils.clamp(EYE_HEIGHT - camera.position.y, -0.25, 1.85);
+        xrEyeTarget = EYE_HEIGHT;
         xrCalib = null;
       }
     }
-    if (xrEyeTarget !== null && Math.abs(dolly.position.y - xrEyeTarget) > 0.002) {
-      dolly.position.y += (xrEyeTarget - dolly.position.y) * Math.min(1, dt * 3.5);
+    if (xrEyeTarget !== null) {
+      /* settle on the head's actual height, then stop: a fixed dolly-height
+         target would fight right-stick pitch, which moves the dolly origin
+         around the head while the head itself stays put */
+      camera.getWorldPosition(xrHead);
+      var eyeDelta = xrEyeTarget - xrHead.y;
+      if (Math.abs(eyeDelta) < 0.002) xrEyeTarget = null;
+      else dolly.position.y += eyeDelta * Math.min(1, dt * 3.5);
     }
   }
   function vrReposition() {
+    resetXrView();
+    vrEyeOffset = THREE.MathUtils.clamp(EYE_HEIGHT - camera.position.y, -0.25, 1.85);
     dolly.position.set(0, vrEyeOffset, 2.9);
-    dolly.rotation.set(0, 0, 0);
-    xrPitch = 0;
     xrEyeTarget = null;
     xrCalib = { mode: "vr", sum: 0, n: 0 };
     waveStart = elapsed;
