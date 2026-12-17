@@ -1706,6 +1706,97 @@ function initSahib() {
     womanMixer.update(dt * (reduced ? 0.5 : 1));
   }
 
+
+  /* ---------- ordinary extra character: first A-pose model ----------
+     Mohamed's clarification (18 Dec 2026): the first model we made
+     stays in the tent as an ordinary character who moves around,
+     while the curvy v7 model is the main Rashida we keep tuning.
+     She patrols a small loop on the left of the tent, walking
+     between points and idling at each, and joins the wave/dance.
+     In AR she stands on the real floor opposite the Grab3D woman. */
+  var aposeGroup = new THREE.Group();
+  aposeGroup.position.set(-2.3, 0, 2.0);
+  aposeGroup.rotation.y = 0.4;
+  stage.add(aposeGroup);
+  var aposeShadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32),
+    new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
+  aposeShadow.rotation.x = -Math.PI / 2;
+  aposeShadow.position.y = 0.045;
+  aposeShadow.scale.set(1.3, 0.9, 1);
+  aposeGroup.add(aposeShadow);
+  var aposeMixer = null, aposeActions = {}, aposeCurrent = null, aposeCurrentName = "";
+  var aposePath = [[-2.3, 2.0], [-3.0, 0.4], [-2.0, -1.4], [-1.35, 0.9]];
+  var aposeTarget = 1, aposePauseUntil = 0;
+  function aposePlay(name, once) {
+    if (!aposeMixer || !aposeActions[name]) return;
+    if (aposeCurrentName === name && aposeCurrent && aposeCurrent.isRunning()) return;
+    var next = aposeActions[name];
+    next.reset();
+    next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+    next.clampWhenFinished = !!once;
+    next.setEffectiveWeight(1);
+    next.fadeIn(0.35);
+    next.play();
+    if (aposeCurrent && aposeCurrent !== next) aposeCurrent.fadeOut(0.35);
+    aposeCurrent = next;
+    aposeCurrentName = name;
+  }
+  function installApose(model, clips) {
+    model.position.y = 0.02;
+    model.traverse(function (obj) {
+      if (!obj.isMesh) return;
+      obj.castShadow = true;
+      obj.frustumCulled = false;
+      var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach(function (m) { if (m && "envMapIntensity" in m) m.envMapIntensity = 0.55; });
+    });
+    aposeGroup.add(model);
+    aposeMixer = new THREE.AnimationMixer(model);
+    clips.forEach(function (clip) { aposeActions[clip.name] = aposeMixer.clipAction(clip); });
+    aposeMixer.addEventListener("finished", function (e) {
+      if (e.action.getClip().name === "Wave") aposePlay("Idle", false);
+    });
+    aposePlay("Idle", false);
+  }
+  (function loadApose(tries) {
+    if (!window.APOSE_GIRL_GLB_B64 || !THREE.GLTFLoader) {
+      if (tries < 40) setTimeout(function () { loadApose(tries + 1); }, 300);
+      return;
+    }
+    parseGlbB64("APOSE_GIRL_GLB_B64", function (gltf) {
+      installApose(gltf.scene, gltf.animations);
+    }, function (err) { console.warn("[apose] model failed to load", err); });
+  })(0);
+  function updateApose(t, dt, mainMode) {
+    if (arActive) {
+      aposeGroup.position.set(-1.35, 0, 0.95);
+      aposeGroup.rotation.y = 0.4;
+    } else if (mainMode === "idle" && t >= aposePauseUntil && aposeMixer) {
+      var goal = aposePath[aposeTarget];
+      var dx = goal[0] - aposeGroup.position.x;
+      var dz = goal[1] - aposeGroup.position.z;
+      var dist = Math.sqrt(dx * dx + dz * dz);
+      if (dist < 0.08) {
+        aposeTarget = (aposeTarget + 1) % aposePath.length;
+        aposePauseUntil = t + 3;
+        aposePlay("Idle", false);
+      } else {
+        var step = Math.min(dist, 0.45 * dt);
+        aposeGroup.position.x += dx / dist * step;
+        aposeGroup.position.z += dz / dist * step;
+        var wantYaw = Math.atan2(dx, dz);
+        var dyaw = ((wantYaw - aposeGroup.rotation.y) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+        aposeGroup.rotation.y += dyaw * Math.min(1, dt * 3);
+        aposePlay("Walk", false);
+      }
+    }
+    if (!aposeMixer) return;
+    if (mainMode === "dance") aposePlay(danceClipName, false);
+    else if (mainMode === "wave") aposePlay("Wave", true);
+    else if (t < aposePauseUntil && aposeCurrentName !== "Idle" && aposeCurrentName !== "Wave") aposePlay("Idle", false);
+    aposeMixer.update(dt * (reduced ? 0.5 : 1));
+  }
+
   /* transparent shadow catcher: in AR it lays the girls' real cast shadows
      (plus their soft blob shadows) onto Mohamed's actual floor */
   var arShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(9, 9),
@@ -2833,6 +2924,7 @@ function initSahib() {
     }
     friends.forEach(function (f) { updateFriend(f, t, dt, calm); });
     updateWoman(t, dt, mainMode);
+    updateApose(t, dt, mainMode);
 
     /* living environment (hidden in AR, so skip its animation there) */
     if (!arActive) {
