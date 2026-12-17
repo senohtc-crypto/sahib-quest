@@ -1639,6 +1639,73 @@ function initSahib() {
   addFriend({ name: "ريم", role: "المهام والجدول", zone: "office", baseY: VILLA_GROUND_Y * VILLA.scale, src: window.__D[30], side: window.__D[31], back: window.__D[32], aspect: 0.410, sideAspect: 0.194, backAspect: 0.426, height: 1.50, glow: 0x6fc3ff, phase: 4.6 },
     { type: "line", points: [[villaPoint(0.7, 0, -3.85).x, villaPoint(0.7, 0, -3.85).z], [villaPoint(2.5, 0, -3.85).x, villaPoint(2.5, 0, -3.85).z]] }, 0.36, 1.0);
 
+  /* ---------- first real-bodied girl: Grab3D Woman (CC0) ----------
+     Realistic woman in a grey sports top and black shorts, rigged
+     locally with the same 23-joint skeleton and clips as Rashida's
+     model. She stands on the beach near Rashida, idles, and joins
+     the greeting wave and the dance. In AR she steps closer so she
+     stands on Mohamed's real floor with everyone else. */
+  var womanGroup = new THREE.Group();
+  womanGroup.position.set(2.3, 0, 2.2);
+  womanGroup.rotation.y = 0.35;
+  stage.add(womanGroup);
+  var womanShadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32),
+    new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
+  womanShadow.rotation.x = -Math.PI / 2;
+  womanShadow.position.y = 0.045;
+  womanShadow.scale.set(1.3, 0.9, 1);
+  womanGroup.add(womanShadow);
+  var womanMixer = null, womanActions = {}, womanCurrent = null, womanCurrentName = "";
+  function womanPlay(name, once) {
+    if (!womanMixer || !womanActions[name]) return;
+    if (womanCurrentName === name && womanCurrent && womanCurrent.isRunning()) return;
+    var next = womanActions[name];
+    next.reset();
+    next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+    next.clampWhenFinished = !!once;
+    next.setEffectiveWeight(1);
+    next.fadeIn(0.35);
+    next.play();
+    if (womanCurrent && womanCurrent !== next) womanCurrent.fadeOut(0.35);
+    womanCurrent = next;
+    womanCurrentName = name;
+  }
+  function installWoman(model, clips) {
+    model.position.y = 0.02;
+    model.traverse(function (obj) {
+      if (!obj.isMesh) return;
+      obj.castShadow = true;
+      obj.frustumCulled = false;
+      var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach(function (m) { if (m && "envMapIntensity" in m) m.envMapIntensity = 0.55; });
+    });
+    womanGroup.add(model);
+    womanMixer = new THREE.AnimationMixer(model);
+    clips.forEach(function (clip) { womanActions[clip.name] = womanMixer.clipAction(clip); });
+    womanMixer.addEventListener("finished", function (e) {
+      if (e.action.getClip().name === "Wave") womanPlay("Idle", false);
+    });
+    womanPlay("Idle", false);
+  }
+  (function loadWoman(tries) {
+    if (!window.GRAB_WOMAN_GLB_B64 || !THREE.GLTFLoader) {
+      if (tries < 40) setTimeout(function () { loadWoman(tries + 1); }, 300);
+      return;
+    }
+    parseGlbB64("GRAB_WOMAN_GLB_B64", function (gltf) {
+      installWoman(gltf.scene, gltf.animations);
+    }, function (err) { console.warn("[woman] model failed to load", err); });
+  })(0);
+  function updateWoman(t, dt, mainMode) {
+    if (arActive) womanGroup.position.set(1.35, 0, 0.95);
+    else womanGroup.position.set(2.3, 0, 2.2);
+    if (!womanMixer) return;
+    if (mainMode === "dance") womanPlay(danceClipName, false);
+    else if (mainMode === "wave") womanPlay("Wave", true);
+    else if (womanCurrentName !== "Idle" && womanCurrentName !== "Wave") womanPlay("Idle", false);
+    womanMixer.update(dt * (reduced ? 0.5 : 1));
+  }
+
   /* transparent shadow catcher: in AR it lays the girls' real cast shadows
      (plus their soft blob shadows) onto Mohamed's actual floor */
   var arShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(9, 9),
@@ -2765,6 +2832,7 @@ function initSahib() {
       }
     }
     friends.forEach(function (f) { updateFriend(f, t, dt, calm); });
+    updateWoman(t, dt, mainMode);
 
     /* living environment (hidden in AR, so skip its animation there) */
     if (!arActive) {
