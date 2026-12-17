@@ -1209,7 +1209,7 @@ function initSahib() {
   /* main character install: the avatar model, her own outfit untouched */
   function installMainModel(model, clips) {
     model.scale.setScalar(1);        /* 1.67 m already: level with his eyes */
-    model.position.y = 0.02;         /* v3 feet at origin; slight lift for dance */
+    model.position.y = 0.01;         /* Rodin feet at origin */
     model.traverse(function (obj) {
       if (!obj.isMesh) return;
       obj.castShadow = true;
@@ -1237,7 +1237,7 @@ function initSahib() {
       }
     });
     modelReady = true;
-    setModelStatus("موديل نَوش الـ3D الجديد جاهز، اتولّد من وقفة مستقيمة",
+    setModelStatus("موديل نَوش الـ3D الجديد جاهز، Rodin بشبه الأفاتار",
       "ready", true);
     modelPlay("Idle", false);
     nextIdleVariantAt = elapsed + 11;
