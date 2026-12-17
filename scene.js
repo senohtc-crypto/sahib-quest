@@ -1368,7 +1368,7 @@ function initSahib() {
   var AVATAR_SIDE = window.__D[2];
   var AVATAR_BACK = window.__D[3];
   [
-    { src: AVATAR_FRONT, aspect: 788 / 1280, offset: 0.17, angle: 0 },
+    { src: AVATAR_FRONT, aspect: 584 / 1280, offset: 0, angle: 0 },
     { src: AVATAR_SIDE, aspect: 552 / 1280, offset: 0.12, angle: Math.PI / 2 },
     { src: AVATAR_BACK, aspect: 698 / 1280, offset: 0.1, angle: Math.PI },
     { src: AVATAR_SIDE, aspect: 552 / 1280, offset: -0.12, angle: -Math.PI / 2, mirror: true }
