@@ -1282,7 +1282,10 @@ function initSahib() {
      and let her look around or talk now and then while she stands idle */
   function updateRealModel(t, dt, mainMode) {
     if (!modelReady || !modelMixer) return;
-    if (mainMode === "dance") {
+    if (mainMode === "walk") {
+      if (modelActions["Walk"]) modelPlay("Walk", false);
+      else modelPlay("Idle", false);
+    } else if (mainMode === "dance") {
       modelPlay(danceClipName, false);
     } else if (mainMode === "wave") {
       if (!modelWaveDone) modelPlay("Wave", true);
@@ -1828,6 +1831,12 @@ function initSahib() {
 
   /* ---------- interaction state ---------- */
   var waveUntil = 0, danceUntil = 0, danceStart = 0, waveStart = 0;
+  /* Mohamed's Quest controls (18 Dec 2026): A = Rashida walks to him,
+     B = freeze every character in place (press again to release).
+     Once she arrives she keeps a fixed facing: walking around her
+     does not make her rotate with him. */
+  var charsFrozen = false, freezeStartedAt = 0;
+  var summonWalk = null;   /* { target:Vector3 stage-local, startY, total } */
   var arActive = false;   /* true while an immersive-ar session is presenting */
   var xrMode = null;      /* "vr" | "ar" | null */
   var lastNow = performance.now();
@@ -1851,6 +1860,7 @@ function initSahib() {
   var waveIdx = 0;
   /* shared by the on-screen buttons and the Quest controllers in VR/AR */
   function triggerWave() {
+    if (charsFrozen) { say("كلنا ثابتين في مكاننا يا جعلي، دوس B تاني عشان نفك التثبيت."); chirp([523, 392]); return; }
     waveStart = elapsed;
     waveUntil = elapsed + 2.8; waveIdx = (waveIdx + 1) % waveLines.length;
     modelWaveDone = false;
@@ -1862,6 +1872,7 @@ function initSahib() {
     chirp([659, 880, 1047]);
   }
   function triggerDance() {
+    if (charsFrozen) { say("كلنا ثابتين في مكاننا يا جعلي، دوس B تاني عشان نفك التثبيت."); chirp([523, 392]); return; }
     danceStart = elapsed; danceUntil = elapsed + 4.6;
     danceFlip = !danceFlip;
     danceClipName = danceFlip ? "Dance (groove)" : "Dance (party bounce)";
@@ -1870,6 +1881,126 @@ function initSahib() {
       ? "يلا بينا! هنرقص لك كلنا هنا في أوضتك، لف حوالينا وشوفنا من كل جهة."
       : "يلا بينا! هلفّ لك لفة كاملة وأرقص مع البنات على صوت البحر والشلال.");
     chirp([523, 659, 784, 1047, 784, 1047]);
+  }
+  /* A button: Rashida WALKS to Mohamed (no teleport). The destination is
+     the spot 1.6 m in front of his head at the moment he presses A; she
+     walks there in a straight line, then turns to face him once and keeps
+     that fixed facing while he walks around her. */
+  function summonMainWalk() {
+    if (charsFrozen) toggleFreeze(false);
+    var head = new THREE.Vector3(), fwd = new THREE.Vector3();
+    camera.getWorldPosition(head);
+    camera.getWorldDirection(fwd);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 0.001) fwd.set(0, 0, -1);
+    fwd.normalize();
+    var dist = 1.6;
+    if (!renderer.xr.isPresenting) {
+      /* on screen the camera is far away: she walks toward it and stops
+         a few metres short instead of walking into the lens */
+      var mainWorld = new THREE.Vector3();
+      photoGroup.getWorldPosition(mainWorld);
+      var horiz = Math.hypot(head.x - mainWorld.x, head.z - mainWorld.z);
+      dist = Math.max(2.4, horiz * 0.35);
+    }
+    var targetWorld = head.clone().addScaledVector(fwd, dist);
+    targetWorld.y = arActive ? arFloorY
+      : renderer.xr.isPresenting ? Math.max(0, head.y - EYE_HEIGHT)
+      : mainBaseY;
+    var target = stage.worldToLocal(targetWorld);
+    var dx = target.x - mainPos.x, dz = target.z - mainPos.z;
+    var total = Math.hypot(dx, dz);
+    zoneManual = true;
+    if (total < 0.25) {
+      summonWalk = null;
+      faceMainTowardUser();
+      say("أنا قدامك أهو يا جعلي، واقفة في مكاني ومش هلف معاك.");
+      chirp([880, 1175]);
+      return;
+    }
+    summonWalk = { target: target, startY: mainBaseY, total: total };
+    say("جايالك ماشية يا جعلي، استناني ثواني…");
+    chirp([740, 988]);
+  }
+  /* turn her to face Mohamed once, then that yaw stays fixed */
+  function faceMainTowardUser() {
+    var head = new THREE.Vector3();
+    camera.getWorldPosition(head);
+    var headLocal = stage.worldToLocal(head);
+    mainBaseYaw = Math.atan2(headLocal.x - mainPos.x, headLocal.z - mainPos.z);
+    photoGroup.rotation.y = mainBaseYaw;
+    modelGroup.rotation.y = mainBaseYaw;
+  }
+  /* per-frame walk toward the A-button destination */
+  function updateSummonWalk(dt) {
+    if (!summonWalk) return false;
+    var dx = summonWalk.target.x - mainPos.x;
+    var dz = summonWalk.target.z - mainPos.z;
+    var dist = Math.hypot(dx, dz);
+    var step = 1.15 * dt;   /* a natural walking pace, m/s */
+    if (dist <= Math.max(step, 0.04)) {
+      mainPos.x = summonWalk.target.x;
+      mainPos.z = summonWalk.target.z;
+      mainBaseY = summonWalk.target.y;
+      summonWalk = null;
+      photoGroup.position.set(mainPos.x, mainBaseY, mainPos.z);
+      modelGroup.position.set(mainPos.x, mainBaseY, mainPos.z);
+      faceMainTowardUser();
+      if (charMode === "3d") modelPlay("Idle", false);
+      modelWaveDone = false;
+      waveStart = elapsed;
+      waveUntil = Math.max(waveUntil, elapsed + 2.2);
+      say("وصلت يا جعلي! واقفة قدامك في مكاني، لف حواليا براحتك ومش هلف معاك. دوس A في أي وقت أجيلك ماشية، وB يثبتنا كلنا.");
+      chirp([880, 1175, 1319]);
+      return false;
+    }
+    mainPos.x += dx / dist * step;
+    mainPos.z += dz / dist * step;
+    var done = 1 - dist / summonWalk.total;
+    mainBaseY = summonWalk.startY + (summonWalk.target.y - summonWalk.startY) * done;
+    /* face the walking direction while she walks */
+    var wantYaw = Math.atan2(dx, dz);
+    var dyaw = ((wantYaw - mainBaseYaw) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    mainBaseYaw += dyaw * Math.min(1, dt * 5);
+    photoGroup.position.set(mainPos.x, mainBaseY, mainPos.z);
+    photoGroup.rotation.y = mainBaseYaw;
+    modelGroup.position.set(mainPos.x, mainBaseY, mainPos.z);
+    modelGroup.rotation.y = mainBaseYaw;
+    return true;
+  }
+  /* B button: freeze every character exactly where they are; press again
+     to release. Character timers are shifted by the frozen duration so a
+     wave/dance/pause resumes instead of expiring while frozen. */
+  function toggleFreeze(announce) {
+    if (!charsFrozen) {
+      charsFrozen = true;
+      freezeStartedAt = elapsed;
+      summonWalk = null;
+      if (announce !== false) {
+        say("ثبتنا كلنا في مكاننا يا جعلي، ولا واحدة هتتحرك. دوس B تاني عشان نفك التثبيت.");
+        chirp([659, 523]);
+      }
+    } else {
+      charsFrozen = false;
+      var shift = elapsed - freezeStartedAt;
+      waveUntil += shift; danceUntil += shift;
+      waveStart += shift; danceStart += shift;
+      aposePauseUntil += shift;
+      if (nextIdleVariantAt !== Infinity) nextIdleVariantAt += shift;
+      friends.forEach(function (f) {
+        if (f.pauseUntil) f.pauseUntil += shift;
+        if (f.nextPause) f.nextPause += shift;
+      });
+      if (announce !== false) {
+        say("فكينا التثبيت يا جعلي، رجعنا نتحرك عادي.");
+        chirp([523, 784]);
+      }
+    }
+    var fb = document.getElementById("freezeBtn");
+    if (fb) {
+      fb.textContent = charsFrozen ? "فكّي التثبيت (B)" : "ثبّتي الكل (B)";
+      fb.setAttribute("aria-pressed", charsFrozen ? "true" : "false");
+    }
   }
   /* ---------- shape switch: avatar photo <-> real 3D character ---------- */
   var modePhotoBtn = document.getElementById("modePhoto");
@@ -1913,9 +2044,16 @@ function initSahib() {
   document.getElementById("waveBtn").addEventListener("click", triggerWave);
   document.getElementById("danceBtn").addEventListener("click", triggerDance);
   document.getElementById("repositionBtn").addEventListener("click", function () {
-    if (arActive) { placeArStage(true); return; }
-    say("زرار «قدّامي تاني» بيشتغل جوه وضع AR: دوس «معايا في أوضتك AR» من متصفح الكويست، وبعدين دوسة عصاية التحكم أو زرار A/X هتجيبنا قدامك على طول.");
-    chirp([740, 988]);
+    summonMainWalk();
+  });
+  var freezeBtnEl = document.getElementById("freezeBtn");
+  if (freezeBtnEl) freezeBtnEl.addEventListener("click", function () { toggleFreeze(true); });
+  window.addEventListener("keydown", function (e) {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (e.key === "a" || e.key === "A") summonMainWalk();
+    else if (e.key === "b" || e.key === "B") toggleFreeze(true);
   });
 
 
@@ -1970,6 +2108,7 @@ function initSahib() {
       ZONES[currentZone].label + (zoneManual ? " (إنت اللي بعتني هنا)." : " حسب جدول اليوم.");
   }
   function applyZone(zone, announce) {
+    summonWalk = null;
     currentZone = zone;
     mainPos.copy(ZONES[zone].pos());
     mainBaseY = mainPos.y;
@@ -2174,6 +2313,7 @@ function initSahib() {
   }
   var savedMainBaseY = 0;
   function enterArScene(session) {
+    summonWalk = null;
     arActive = true;
     savedMainBaseY = mainBaseY; mainBaseY = 0;
     env.visible = false;               /* tent, sea, mountains, sky, ground: gone */
@@ -2219,7 +2359,7 @@ function initSahib() {
         if (arActive) arHitSource = src;
       }).catch(function (err) { console.warn("[AR] hit-test unavailable", err); });
     }
-    say("أيوه كده يا جعلي! أنا وبنات الأنمي معاك في أوضتك الحقيقية. التريجر للسلام، والجريب للرقص، ودوسة عصاية التحكم أو زرار A/X تجيبنا قدامك تاني.");
+    say("أيوه كده يا جعلي! أنا وبنات الأنمي معاك في أوضتك الحقيقية. التريجر للسلام، والجريب للرقص، وزرار A يخليني أمشي أجيلك، وB يثبتنا كلنا في مكاننا.");
   }
   function exitArScene() {
     arActive = false; arNeedsPlace = false; arPendingAnchor = false;
@@ -2325,7 +2465,10 @@ function initSahib() {
       } catch (e) { console.warn("[AR] anchor failed", e); }
     }
   }
-  /* thumbstick click / A/X / B/Y on either controller: come back in front of me */
+  /* Quest buttons (xr-standard mapping): 4 = A (right) / X (left),
+     5 = B (right) / Y (left), 3 = thumbstick click.
+     A/X: Rashida walks to Mohamed. B/Y: freeze/release every character.
+     Thumbstick click keeps the old reposition (AR stage / VR viewpoint). */
   function pollXrButtons() {
     var session = renderer.xr.getSession();
     if (!session || !session.inputSources) return;
@@ -2337,7 +2480,12 @@ function initSahib() {
       [3, 4, 5].forEach(function (idx) {
         var pressed = !!(gp.buttons[idx] && gp.buttons[idx].pressed);
         var k = key + ":" + idx;
-        if (pressed && !arBtnPrev[k]) { if (arActive) placeArStage(true); else vrReposition(); }
+        if (pressed && !arBtnPrev[k]) {
+          if (idx === 4) summonMainWalk();
+          else if (idx === 5) toggleFreeze(true);
+          else if (arActive) placeArStage(true);
+          else vrReposition();
+        }
         arBtnPrev[k] = pressed;
       });
     }
@@ -2360,10 +2508,12 @@ function initSahib() {
       resetXrView();
       xrEyeTarget = null;
       xrCalib = { mode: "vr", sum: 0, n: 0 };
-      say("أيوه كده! إنت معايا في الخيمة بجد يا جعلي، واقفين قصاد بعض. التحكم زي الألعاب: عصاية الشمال للحركة، وعصاية اليمين لتغيير زاوية الرؤية يمين وشمال وفوق وتحت، والتريجر للسلام والجريب للرقص.");
+      say("أيوه كده! إنت معايا في الخيمة بجد يا جعلي، واقفين قصاد بعض. التحكم زي الألعاب: عصاية الشمال للحركة، وعصاية اليمين لتغيير زاوية الرؤية، والتريجر للسلام والجريب للرقص. زرار A يخليني أمشي أجيلك وأقف قدامك ثابتة الاتجاه، وB يثبتنا كلنا في مكاننا ودوسة تانية تفك التثبيت.");
     }
   });
   renderer.xr.addEventListener("sessionend", function () {
+    summonWalk = null;
+    if (charsFrozen) toggleFreeze(false);
     var wasAr = xrMode === "ar" || arActive;
     if (wasAr) exitArScene();
     xrMode = null; xrPendingMode = null;
@@ -2904,27 +3054,30 @@ function initSahib() {
     var t = elapsed;
     var calm = reduced ? 0.3 : 1;
 
-    var mainMode = t < danceUntil ? "dance" : t < waveUntil ? "wave" : "idle";
+    /* B-button freeze: every character holds position, facing and pose;
+       only Mohamed's own movement, the buttons and the environment run */
+    if (!charsFrozen) {
+    var walkingToUser = updateSummonWalk(dt);
+    var mainMode = walkingToUser ? "walk"
+      : t < danceUntil ? "dance" : t < waveUntil ? "wave" : "idle";
     if (charMode === "photo") {
-      /* hologram: her facing stays put, the image crossfades by viewing angle */
-      photoGroup.rotation.y = mainBaseYaw + Math.sin(t * 0.4) * 0.05 * calm;
+      /* hologram: her facing stays put (fixed yaw, never rotates with
+         Mohamed), the image crossfades by the angle he views her from */
+      photoGroup.rotation.y = mainBaseYaw;
       var holoUser = userLocalPos();
       var relYaw = Math.atan2(holoUser.x - photoGroup.position.x, holoUser.z - photoGroup.position.z)
         - photoGroup.rotation.y;
       animatePhoto(t, dt, mainMode, calm, relYaw);
+      if (walkingToUser) photoGroup.position.y += Math.abs(Math.sin(t * 7)) * 0.035 * calm;
     } else {
+      /* 3D model: fixed facing too — she does not turn as he circles her */
+      modelGroup.rotation.y = mainBaseYaw;
       updateRealModel(t, dt, mainMode);
-      if (arActive) {
-        /* the real 3D character keeps facing Mohamed as he moves around his room */
-        var userPos = userLocalPos();
-        var wantYaw = Math.atan2(userPos.x - modelGroup.position.x, userPos.z - modelGroup.position.z);
-        var dyaw = ((wantYaw - modelGroup.rotation.y) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-        modelGroup.rotation.y += dyaw * Math.min(1, dt * 2.4);
-      }
     }
     friends.forEach(function (f) { updateFriend(f, t, dt, calm); });
     updateWoman(t, dt, mainMode);
     updateApose(t, dt, mainMode);
+    }
 
     /* living environment (hidden in AR, so skip its animation there) */
     if (!arActive) {
