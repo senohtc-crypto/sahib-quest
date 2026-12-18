@@ -1818,6 +1818,105 @@ function initSahib() {
     }, function (err) { console.warn("[nami] model failed to load, hologram stays", err); });
   })(0);
 
+
+  /* ---------- four diverse realistic girls (approved v2, 18 Dec 2026) ----------
+     Egyptian, Italian, Indian and Chinese Rodin models in two-piece
+     bikinis, rigged locally. Each patrols a small beach loop, idles at
+     points, joins wave/dance, stands on the real floor in AR, and
+     freezes with the B button like everyone else. */
+  var diverseGirls = [];
+  [
+    { key: "EGYPTIAN", path: [[-4.6, 4.6], [-5.6, 2.8], [-4.2, 1.6], [-3.4, 3.4]], ar: [-2.0, 0.4], yaw: 0.5 },
+    { key: "ITALIAN", path: [[4.6, 4.8], [5.7, 3.0], [4.4, 1.8], [3.5, 3.6]], ar: [2.0, 0.4], yaw: -0.5 },
+    { key: "INDIAN", path: [[-1.8, 6.6], [-3.2, 5.4], [-1.4, 4.6], [0.2, 5.8]], ar: [-1.0, -0.6], yaw: 0.25 },
+    { key: "CHINESE", path: [[1.9, 6.7], [3.3, 5.5], [1.6, 4.7], [0.4, 6.0]], ar: [1.0, -0.6], yaw: -0.25 }
+  ].forEach(function (def, gi) {
+    var group = new THREE.Group();
+    group.position.set(def.path[0][0], 0, def.path[0][1]);
+    group.rotation.y = def.yaw;
+    stage.add(group);
+    var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32),
+      new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.045;
+    shadow.scale.set(1.3, 0.9, 1);
+    group.add(shadow);
+    diverseGirls.push({ def: def, group: group, mixer: null, actions: {},
+      current: null, currentName: "", target: 1, pauseUntil: 0, phase: gi * 1.7 });
+  });
+  function diversePlay(g, name, once) {
+    if (!g.mixer || !g.actions[name]) return;
+    if (g.currentName === name && g.current && g.current.isRunning()) return;
+    var next = g.actions[name];
+    next.reset();
+    next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+    next.clampWhenFinished = !!once;
+    next.setEffectiveWeight(1);
+    next.fadeIn(0.35);
+    next.play();
+    if (g.current && g.current !== next) g.current.fadeOut(0.35);
+    g.current = next;
+    g.currentName = name;
+  }
+  diverseGirls.forEach(function (g) {
+    (function loadDiverse(tries) {
+      var globalName = "DIVERSE_" + g.def.key + "_GLB_B64";
+      if (!window[globalName] || !THREE.GLTFLoader) {
+        if (tries < 40) setTimeout(function () { loadDiverse(tries + 1); }, 300);
+        return;
+      }
+      parseGlbB64(globalName, function (gltf) {
+        var model = gltf.scene;
+        model.position.y = 0.02;
+        model.traverse(function (obj) {
+          if (!obj.isMesh) return;
+          obj.castShadow = true;
+          obj.frustumCulled = false;
+          var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(function (m) { if (m && "envMapIntensity" in m) m.envMapIntensity = 0.55; });
+        });
+        g.group.add(model);
+        g.mixer = new THREE.AnimationMixer(model);
+        gltf.animations.forEach(function (clip) { g.actions[clip.name] = g.mixer.clipAction(clip); });
+        g.mixer.addEventListener("finished", function (e) {
+          if (e.action.getClip().name === "Wave") diversePlay(g, "Idle", false);
+        });
+        diversePlay(g, "Idle", false);
+      }, function (err) { console.warn("[diverse] model failed to load", g.def.key, err); });
+    })(0);
+  });
+  function updateDiverseGirls(t, dt, mainMode) {
+    diverseGirls.forEach(function (g) {
+      if (arActive) {
+        g.group.position.set(g.def.ar[0], 0, g.def.ar[1]);
+        g.group.rotation.y = g.def.yaw;
+      } else if (mainMode === "idle" && t >= g.pauseUntil && g.mixer) {
+        var goal = g.def.path[g.target];
+        var dx = goal[0] - g.group.position.x;
+        var dz = goal[1] - g.group.position.z;
+        var dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist < 0.08) {
+          g.target = (g.target + 1) % g.def.path.length;
+          g.pauseUntil = t + 3 + g.phase;
+          diversePlay(g, "Idle", false);
+        } else {
+          var step = Math.min(dist, 0.42 * dt);
+          g.group.position.x += dx / dist * step;
+          g.group.position.z += dz / dist * step;
+          var wantYaw = Math.atan2(dx, dz);
+          var dyaw = ((wantYaw - g.group.rotation.y) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+          g.group.rotation.y += dyaw * Math.min(1, dt * 3);
+          diversePlay(g, "Walk", false);
+        }
+      }
+      if (!g.mixer) return;
+      if (mainMode === "dance") diversePlay(g, danceClipName, false);
+      else if (mainMode === "wave") diversePlay(g, "Wave", true);
+      else if (t < g.pauseUntil && g.currentName !== "Idle" && g.currentName !== "Wave") diversePlay(g, "Idle", false);
+      g.mixer.update(dt * (reduced ? 0.5 : 1));
+    });
+  }
+
   /* transparent shadow catcher: in AR it lays the girls' real cast shadows
      (plus their soft blob shadows) onto Mohamed's actual floor */
   var arShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(9, 9),
@@ -3111,6 +3210,7 @@ function initSahib() {
     friends.forEach(function (f) { updateFriend(f, t, dt, calm); });
     updateWoman(t, dt, mainMode);
     updateApose(t, dt, mainMode);
+    updateDiverseGirls(t, dt, mainMode);
     }
 
     /* living environment (hidden in AR, so skip its animation there) */
