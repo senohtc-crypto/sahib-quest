@@ -1365,10 +1365,12 @@ function initSahib() {
   /* cut-outs embedded as data URIs so the exported single file (GitHub
      Pages) carries the hologram with it, no sidecar assets to lose */
   var AVATAR_FRONT = window.__D[1];
+  var officialImg = document.getElementById("rashida-official-img");
+  if (officialImg) officialImg.src = AVATAR_FRONT;
   var AVATAR_SIDE = window.__D[2];
   var AVATAR_BACK = window.__D[3];
   [
-    { src: AVATAR_FRONT, aspect: 576 / 1280, offset: 0, angle: 0 },
+    { src: AVATAR_FRONT, aspect: 1, offset: 0, angle: 0 },
     { src: AVATAR_SIDE, aspect: 552 / 1280, offset: 0.12, angle: Math.PI / 2 },
     { src: AVATAR_BACK, aspect: 698 / 1280, offset: 0.1, angle: Math.PI },
     { src: AVATAR_SIDE, aspect: 552 / 1280, offset: -0.12, angle: -Math.PI / 2, mirror: true }
@@ -1411,7 +1413,7 @@ function initSahib() {
     var tex = new THREE.TextureLoader().load(def[1]);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
-    var w = PHOTO_H * (576 / 1280);
+    var w = PHOTO_H * 1;
     var geo = new THREE.PlaneGeometry(w, PHOTO_H, 32, 48);
     var mat = photoMaterial(tex, false);
     var glowMat = photoMaterial(tex, true);
@@ -1454,9 +1456,9 @@ function initSahib() {
     var dyaw = ((relYaw - photoInner.rotation.y) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
     photoInner.rotation.y += dyaw * Math.min(1, dt * 14);
     var glowPulse = 0.85 + Math.sin(t * 2.4) * 0.15;
-    /* official photo is fixed: the pajama avatar Mohamed chose, in every
-       zone and at every hour; no secretary/pajama schedule swap and no
-       beige side/back views */
+    /* official photo is fixed: the exact avatar image Mohamed chose,
+       uncut and unedited, in every zone and at every hour; no schedule
+       swap, no side/back views and no glow halo over it */
     var outfit = null;
     photoViews.forEach(function (v) {
       if (v.angle !== 0) { v.mesh.visible = false; v.glow.visible = false; return; }
@@ -1465,8 +1467,8 @@ function initSahib() {
       w = w * w * (3 - 2 * w);
       v.mat.opacity = w;
       v.mesh.visible = w > 0.003;
-      v.glowMat.opacity = w * 0.15 * glowPulse;
-      v.glow.visible = w > 0.003;
+      v.glowMat.opacity = 0;
+      v.glow.visible = false;
     });
     for (var zoneKey in outfitViews) {
       var ov = outfitViews[zoneKey], on = false;
