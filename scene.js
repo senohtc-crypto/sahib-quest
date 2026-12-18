@@ -1237,7 +1237,7 @@ function initSahib() {
       }
     });
     modelReady = true;
-    setModelStatus("موديل نَوش الـ3D الجديد جاهز، Rodin بشبه الأفاتار",
+    setModelStatus("موديل نَوش الجديد جاهز، بيكيني أخضر وشعر قصير ناعم",
       "ready", true);
     modelPlay("Idle", false);
     nextIdleVariantAt = elapsed + 11;
