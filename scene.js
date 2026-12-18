@@ -1366,71 +1366,36 @@ function initSahib() {
      Pages) carries the hologram with it, no sidecar assets to lose */
   var AVATAR_FRONT = window.__D[1];
   var officialImg = document.getElementById("rashida-official-img");
-  if (officialImg) officialImg.src = AVATAR_FRONT;
-  var AVATAR_SIDE = window.__D[2];
-  var AVATAR_BACK = window.__D[3];
-  [
-    { src: AVATAR_FRONT, aspect: 1, offset: 0, angle: 0 },
-    { src: AVATAR_SIDE, aspect: 552 / 1280, offset: 0.12, angle: Math.PI / 2 },
-    { src: AVATAR_BACK, aspect: 698 / 1280, offset: 0.1, angle: Math.PI },
-    { src: AVATAR_SIDE, aspect: 552 / 1280, offset: -0.12, angle: -Math.PI / 2, mirror: true }
-  ].forEach(function (def, vi) {
-    var tex = new THREE.TextureLoader().load(def.src);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    if (def.mirror) { tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; }
-    var w = PHOTO_H * def.aspect;
-    var geo = new THREE.PlaneGeometry(w, PHOTO_H, 40, 56);
-    var mat = photoMaterial(tex, false);
-    var glowMat = photoMaterial(tex, true);
-    photoMats.push(mat);
-    var mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(w * def.offset, PHOTO_H / 2, 0);
-    mesh.renderOrder = 3;
-    if (vi === 0) {
-      mesh.castShadow = true;
-      mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
-        depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.4
-      });
-      mat.opacity = 1;
-    } else {
-      mesh.visible = false;
-    }
-    photoInner.add(mesh);
-    var glow = new THREE.Mesh(geo, glowMat);
-    glow.position.set(w * def.offset, PHOTO_H / 2, -0.012);
-    glow.scale.set(1.045, 1.02, 1);
-    glow.renderOrder = 2;
-    glow.visible = vi === 0;
-    photoInner.add(glow);
-    photoViews.push({ mat: mat, glowMat: glowMat, mesh: mesh, glow: glow, angle: def.angle });
+  if (officialImg) officialImg.src = AVATAR_FRONT; /* official copy-paste, untouched */
+  /* outfit holograms chosen by Mohamed (Option 1 side each; back = companion
+     Option 2 for secretary/beige; pajama set had no true back, side reused) */
+  var OUTFITS = {
+    office: [ {src:window.__D[40],aspect:0.4551,angle:0}, {src:window.__D[41],aspect:0.4736,angle:Math.PI/2}, {src:window.__D[42],aspect:0.3867,angle:Math.PI}, {src:window.__D[41],aspect:0.4736,angle:-Math.PI/2,mirror:true} ],
+    beach:  [ {src:window.__D[43],aspect:0.4561,angle:0}, {src:window.__D[44],aspect:0.4180,angle:Math.PI/2}, {src:window.__D[45],aspect:0.4775,angle:Math.PI}, {src:window.__D[44],aspect:0.4180,angle:-Math.PI/2,mirror:true} ],
+    home:   [ {src:window.__D[46],aspect:0.4551,angle:0}, {src:window.__D[47],aspect:0.4268,angle:Math.PI/2}, {src:window.__D[48],aspect:0.4268,angle:Math.PI}, {src:window.__D[47],aspect:0.4268,angle:-Math.PI/2,mirror:true} ]
+  };
+  OUTFITS.party = OUTFITS.beach;
+  Object.keys(OUTFITS).forEach(function (zoneKey) {
+    if (zoneKey === "party") return;
+    OUTFITS[zoneKey].forEach(function (def) {
+      var tex = new THREE.TextureLoader().load(def.src);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      if (def.mirror) { tex.wrapS = THREE.RepeatWrapping; tex.repeat.x = -1; }
+      var w = PHOTO_H * def.aspect;
+      var geo = new THREE.PlaneGeometry(w, PHOTO_H, 32, 48);
+      var mat = photoMaterial(tex, false), glowMat = photoMaterial(tex, true);
+      photoMats.push(mat);
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(0, PHOTO_H / 2, 0); mesh.renderOrder = 3; mesh.visible = false;
+      if (def.angle === 0) { mesh.castShadow = true; mesh.customDepthMaterial = new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:tex,alphaTest:0.4}); }
+      photoInner.add(mesh);
+      var glow = new THREE.Mesh(geo, glowMat);
+      glow.position.set(0, PHOTO_H / 2, -0.012); glow.scale.set(1.045,1.02,1); glow.renderOrder = 2; glow.visible = false;
+      photoInner.add(glow);
+      photoViews.push({zone:zoneKey, mat:mat, glowMat:glowMat, mesh:mesh, glow:glow, angle:def.angle});
+    });
   });
-  /* secretary and pajama outfits: the same profile character, one front
-     cut-out each (the beach outfit keeps the full multi-angle hologram) */
   var outfitViews = {};
-  [["office", window.__D[4]], ["home", window.__D[5]]]
-  .forEach(function (def) {
-    var tex = new THREE.TextureLoader().load(def[1]);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    var w = PHOTO_H * 1;
-    var geo = new THREE.PlaneGeometry(w, PHOTO_H, 32, 48);
-    var mat = photoMaterial(tex, false);
-    var glowMat = photoMaterial(tex, true);
-    photoMats.push(mat);
-    var mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(0, PHOTO_H / 2, 0);
-    mesh.renderOrder = 3;
-    mesh.visible = false;
-    photoInner.add(mesh);
-    var glow = new THREE.Mesh(geo, glowMat);
-    glow.position.set(0, PHOTO_H / 2, -0.012);
-    glow.scale.set(1.045, 1.02, 1);
-    glow.renderOrder = 2;
-    glow.visible = false;
-    photoInner.add(glow);
-    outfitViews[def[0]] = { mat: mat, glowMat: glowMat, mesh: mesh, glow: glow };
-  });
   var photoShadow = new THREE.Mesh(new THREE.CircleGeometry(0.52, 32),
     new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
   photoShadow.rotation.x = -Math.PI / 2;
@@ -1456,25 +1421,18 @@ function initSahib() {
     var dyaw = ((relYaw - photoInner.rotation.y) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
     photoInner.rotation.y += dyaw * Math.min(1, dt * 14);
     var glowPulse = 0.85 + Math.sin(t * 2.4) * 0.15;
-    /* official photo is fixed: the exact avatar image Mohamed chose,
-       uncut and unedited, in every zone and at every hour; no schedule
-       swap, no side/back views and no glow halo over it */
-    var outfit = null;
+    /* outfit by schedule/zone (office=secretary 8-17, beach=beige 17-23,
+       home=pajama 23-8); views crossfade front/side/back by viewing angle.
+       Official copy-paste image element stays untouched. */
     photoViews.forEach(function (v) {
-      if (v.angle !== 0) { v.mesh.visible = false; v.glow.visible = false; return; }
+      var on = (v.zone === currentZone) || (currentZone === "party" && v.zone === "beach");
+      if (!on) { v.mesh.visible = false; v.glow.visible = false; return; }
       var diff = ((relYaw - v.angle) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
       var w = Math.max(0, 1 - Math.abs(diff) / (Math.PI / 2));
       w = w * w * (3 - 2 * w);
-      v.mat.opacity = w;
-      v.mesh.visible = w > 0.003;
-      v.glowMat.opacity = 0;
-      v.glow.visible = false;
+      v.mat.opacity = w; v.mesh.visible = w > 0.003;
+      v.glowMat.opacity = 0.12 * glowPulse * w; v.glow.visible = w > 0.003;
     });
-    for (var zoneKey in outfitViews) {
-      var ov = outfitViews[zoneKey], on = false;
-      ov.mesh.visible = on; ov.glow.visible = on;
-      if (on) { ov.mat.opacity = 1; ov.glowMat.opacity = 0.15 * glowPulse; }
-    }
     var hop = 0, tilt = Math.sin(t * 0.55) * 0.018 * calm, sx = 1, sy = 1 + Math.sin(t * 1.65) * 0.006 * calm;
     var bob = Math.sin(t * 1.65) * 0.008 * calm;
     if (waving) {
