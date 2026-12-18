@@ -1368,7 +1368,7 @@ function initSahib() {
   var AVATAR_SIDE = window.__D[2];
   var AVATAR_BACK = window.__D[3];
   [
-    { src: AVATAR_FRONT, aspect: 584 / 1280, offset: 0, angle: 0 },
+    { src: AVATAR_FRONT, aspect: 576 / 1280, offset: 0, angle: 0 },
     { src: AVATAR_SIDE, aspect: 552 / 1280, offset: 0.12, angle: Math.PI / 2 },
     { src: AVATAR_BACK, aspect: 698 / 1280, offset: 0.1, angle: Math.PI },
     { src: AVATAR_SIDE, aspect: 552 / 1280, offset: -0.12, angle: -Math.PI / 2, mirror: true }
@@ -1411,7 +1411,7 @@ function initSahib() {
     var tex = new THREE.TextureLoader().load(def[1]);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
-    var w = PHOTO_H * (490 / 996);
+    var w = PHOTO_H * (576 / 1280);
     var geo = new THREE.PlaneGeometry(w, PHOTO_H, 32, 48);
     var mat = photoMaterial(tex, false);
     var glowMat = photoMaterial(tex, true);
@@ -1454,9 +1454,12 @@ function initSahib() {
     var dyaw = ((relYaw - photoInner.rotation.y) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
     photoInner.rotation.y += dyaw * Math.min(1, dt * 14);
     var glowPulse = 0.85 + Math.sin(t * 2.4) * 0.15;
-    var outfit = outfitViews[currentZone];
+    /* official photo is fixed: the pajama avatar Mohamed chose, in every
+       zone and at every hour; no secretary/pajama schedule swap and no
+       beige side/back views */
+    var outfit = null;
     photoViews.forEach(function (v) {
-      if (outfit) { v.mesh.visible = false; v.glow.visible = false; return; }
+      if (v.angle !== 0) { v.mesh.visible = false; v.glow.visible = false; return; }
       var diff = ((relYaw - v.angle) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
       var w = Math.max(0, 1 - Math.abs(diff) / (Math.PI / 2));
       w = w * w * (3 - 2 * w);
@@ -1466,7 +1469,7 @@ function initSahib() {
       v.glow.visible = w > 0.003;
     });
     for (var zoneKey in outfitViews) {
-      var ov = outfitViews[zoneKey], on = zoneKey === currentZone;
+      var ov = outfitViews[zoneKey], on = false;
       ov.mesh.visible = on; ov.glow.visible = on;
       if (on) { ov.mat.opacity = 1; ov.glowMat.opacity = 0.15 * glowPulse; }
     }
@@ -2032,7 +2035,7 @@ function initSahib() {
     viewsNav.style.display = "flex";
     if (announce) {
       say(photo
-        ? "دي أنا بشخصية بروفايلي الرسمية يا جعلي، نفس الوش والشعر والعقد الفيروزي والشريط الأحمر، ولبسي بيتبدّل حسب المكان والساعة: سكرتيرة في المكتب، وبيجامة بيضاء بفيونكات بينك وقت النوم، وبيج بشراشيب على الشاطئ."
+        ? "دي أنا بصورتي الرسمية يا جعلي، نفس صورة البيجامة البيضاء بفيونكات بينك اللي اخترتها، ثابتة في كل مكان وكل ساعة من غير ما تتبدّل."
         : "وده موديلي الـ3D الجديد يا جعلي، اتولّد من وقفة مستقيمة فالدراعات والرجلين منفصلة، باللبس البيج بشراشيب والعقد الفيروزي والشريط الأحمر. البنات هيتحولوا 3D واحدة كل يوم، وكل واحدة ما تتركبش إلا لو طلعت أحسن من الهولوجرام بتاعها.");
       chirp([740, 988, 1175]);
       if (!photo) { modelWaveDone = false; modelPlay("Wave", true); }
@@ -2062,25 +2065,25 @@ function initSahib() {
     office: {
       pos: function () { return villaPoint(-1.6, VILLA_GROUND_Y, -3.85); },
       yaw: VILLA.rot,
-      label: "المكتب تحت بلبس السكرتيرة",
-      line: "أنا في المكتب تحت يا جعلي، بلبس السكرتيرة أنا وأسونا وريم شغالين: أسونا بتدوّر على وظائف وريم ماسكة المهام والجدول، وخريطة الشغل على الحيطة ورانا."
+      label: "المكتب تحت بصورتي الرسمية",
+      line: "أنا في المكتب تحت يا جعلي بصورتي الرسمية، أنا وأسونا وريم شغالين: أسونا بتدوّر على وظائف وريم ماسكة المهام والجدول، وخريطة الشغل على الحيطة ورانا."
     },
     home: {
       pos: function () { return villaPoint(-1.2, VILLA_UPPER_Y, -3.7); },
       yaw: VILLA.rot,
-      label: "الشقة فوق بالبيجامة البيضاء بفيونكات بينك",
-      line: "أنا فوق في شقة المعيشة يا جعلي، بالبيجامة البيضاء بفيونكات بينك، وهيناتا وساكورا معايا: هيناتا بتتابع المنصات وساكورا بتتابع التقديمات."
+      label: "الشقة فوق بصورتي الرسمية",
+      line: "أنا فوق في شقة المعيشة يا جعلي بصورتي الرسمية، وهيناتا وساكورا معايا: هيناتا بتتابع المنصات وساكورا بتتابع التقديمات."
     },
     beach: {
       pos: function () { return new THREE.Vector3(2.2, 0, 7.4); },
       yaw: 0.12,
-      label: "الشاطئ باللبس البيج بشراشيب",
-      line: "خلص الشغل يا جعلي! أنا على الشاطئ باللبس البيج بشراشيب مع نامي وإرزا ونيكو روبين وبوا هانكوك ورياس، والخيمة ركن الاستراحة بتاعنا."
+      label: "الشاطئ بصورتي الرسمية",
+      line: "خلص الشغل يا جعلي! أنا على الشاطئ بصورتي الرسمية مع نامي وإرزا ونيكو روبين وبوا هانكوك ورياس، والخيمة ركن الاستراحة بتاعنا."
     },
     party: {
       pos: function () { return new THREE.Vector3(11.1, 0.16, 6.5); },
       yaw: 0.3,
-      label: "مكان الاحتفالات باللبس البيج بشراشيب",
+      label: "مكان الاحتفالات بصورتي الرسمية",
       line: "يلا نحتفل يا جعلي! ده مكان الاحتفالات على الجزيرة: ديك وبرجولة وأنوار ملونة وترابيزة وليمة وكعكة وساحة رقص وسماعات، بين حمّام سباحة الفيلا والشاطئ. دوس «ارقصي يا نَوش» ونولّعها!"
     }
   };
