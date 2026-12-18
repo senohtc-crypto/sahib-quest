@@ -1237,7 +1237,7 @@ function initSahib() {
       }
     });
     modelReady = true;
-    setModelStatus("موديل نَوش الجديد جاهز، بيكيني أخضر وشعر قصير ناعم",
+    setModelStatus("موديل نَوش الكيرفي جاهز",
       "ready", true);
     modelPlay("Idle", false);
     nextIdleVariantAt = elapsed + 11;
