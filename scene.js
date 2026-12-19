@@ -1819,17 +1819,27 @@ function initSahib() {
   })(0);
 
 
-  /* ---------- four diverse realistic girls (approved v2, 18 Dec 2026) ----------
-     Egyptian, Italian, Indian and Chinese Rodin models in two-piece
-     bikinis, rigged locally. Each patrols a small beach loop, idles at
-     points, joins wave/dance, stands on the real floor in AR, and
-     freezes with the B button like everyone else. */
+  /* ---------- diverse realistic girls (4 approved v2 18 Dec 2026 +
+     10 approved 19 Dec 2026) ----------
+     Rodin models in two-piece bikinis, rigged locally. Each patrols a
+     small beach/party loop, idles at points, joins wave/dance, stands
+     on the real floor in AR, and freezes with the B button. */
   var diverseGirls = [];
   [
     { key: "EGYPTIAN", path: [[-4.6, 4.6], [-5.6, 2.8], [-4.2, 1.6], [-3.4, 3.4]], ar: [-2.0, 0.4], yaw: 0.5 },
     { key: "ITALIAN", path: [[4.6, 4.8], [5.7, 3.0], [4.4, 1.8], [3.5, 3.6]], ar: [2.0, 0.4], yaw: -0.5 },
     { key: "INDIAN", path: [[-1.8, 6.6], [-3.2, 5.4], [-1.4, 4.6], [0.2, 5.8]], ar: [-1.0, -0.6], yaw: 0.25 },
-    { key: "CHINESE", path: [[1.9, 6.7], [3.3, 5.5], [1.6, 4.7], [0.4, 6.0]], ar: [1.0, -0.6], yaw: -0.25 }
+    { key: "CHINESE", path: [[1.9, 6.7], [3.3, 5.5], [1.6, 4.7], [0.4, 6.0]], ar: [1.0, -0.6], yaw: -0.25 },
+    { key: "HAWAIIAN", global: "DIVERSE2_HAWAIIAN_GLB_B64", path: [[-7.2, 7.4], [-8.4, 6.0], [-7.0, 5.2], [-5.9, 6.4]], ar: [-2.7, -1.2], yaw: 0.7 },
+    { key: "AFRICAN", global: "DIVERSE2_AFRICAN_GLB_B64", path: [[10.4, 4.6], [11.6, 3.6], [12.6, 4.8], [11.4, 5.8]], ar: [-2.2, 0.9], yaw: -0.6 },
+    { key: "INDIAN2", global: "DIVERSE2_INDIAN2_GLB_B64", path: [[6.2, 9.2], [7.5, 8.2], [6.4, 7.4], [5.2, 8.4]], ar: [-1.6, -1.5], yaw: 0.3 },
+    { key: "JAPANESE", global: "DIVERSE2_JAPANESE_GLB_B64", path: [[7.2, 1.4], [8.4, 2.6], [7.2, 3.8], [6.0, 2.6]], ar: [-1.1, 1.2], yaw: -0.4 },
+    { key: "MEXICAN", global: "DIVERSE2_MEXICAN_GLB_B64", path: [[-6.2, 9.4], [-7.5, 8.4], [-6.4, 7.6], [-5.2, 8.6]], ar: [-0.5, -1.7], yaw: 0.2 },
+    { key: "BRAZILIAN", global: "DIVERSE2_BRAZILIAN_GLB_B64", path: [[12.8, 7.6], [11.6, 8.6], [10.4, 7.8], [11.6, 6.8]], ar: [0.0, 1.3], yaw: -0.2 },
+    { key: "CARIBBEAN", global: "DIVERSE2_CARIBBEAN_GLB_B64", path: [[7.4, 6.2], [8.6, 5.2], [7.6, 4.2], [6.4, 5.2]], ar: [0.6, -1.7], yaw: 0.45 },
+    { key: "THAI", global: "DIVERSE2_THAI_GLB_B64", path: [[-7.4, 1.2], [-8.6, 2.4], [-7.4, 3.6], [-6.2, 2.4]], ar: [1.1, 1.2], yaw: -0.45 },
+    { key: "SCANDINAVIAN", global: "DIVERSE2_SCANDINAVIAN_GLB_B64", path: [[-9.4, 5.4], [-8.4, 6.6], [-9.6, 7.6], [-10.6, 6.4]], ar: [1.7, -1.5], yaw: 0.6 },
+    { key: "KAZAKH", global: "DIVERSE2_KAZAKH_GLB_B64", path: [[9.4, 9.4], [10.6, 8.4], [9.6, 7.4], [8.4, 8.6]], ar: [2.7, -1.2], yaw: -0.7 }
   ].forEach(function (def, gi) {
     var group = new THREE.Group();
     group.position.set(def.path[0][0], 0, def.path[0][1]);
@@ -1858,9 +1868,9 @@ function initSahib() {
     g.current = next;
     g.currentName = name;
   }
-  diverseGirls.forEach(function (g) {
-    (function loadDiverse(tries) {
-      var globalName = "DIVERSE_" + g.def.key + "_GLB_B64";
+  diverseGirls.forEach(function (g, gi) {
+    setTimeout(function () { (function loadDiverse(tries) {
+      var globalName = g.def.global || ("DIVERSE_" + g.def.key + "_GLB_B64");
       if (!window[globalName] || !THREE.GLTFLoader) {
         if (tries < 40) setTimeout(function () { loadDiverse(tries + 1); }, 300);
         return;
@@ -1883,7 +1893,7 @@ function initSahib() {
         });
         diversePlay(g, "Idle", false);
       }, function (err) { console.warn("[diverse] model failed to load", g.def.key, err); });
-    })(0);
+    })(0); }, gi * 350);
   });
   function updateDiverseGirls(t, dt, mainMode) {
     diverseGirls.forEach(function (g) {
