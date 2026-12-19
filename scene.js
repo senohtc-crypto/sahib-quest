@@ -34,7 +34,10 @@ function initSahib() {
   } catch (e) { /* keep full quality */ }
   var softwareGL = /swiftshader|llvmpipe|software/i.test(gpuName);
   renderer.setPixelRatio(softwareGL ? 0.85 : Math.min(window.devicePixelRatio || 1, 1.5));
-  if (renderer.xr.setFramebufferScaleFactor) renderer.xr.setFramebufferScaleFactor(1.0);
+  /* slightly under native XR resolution + max foveation: a stable frame
+     rate matters far more for comfort than the last few pixels */
+  if (renderer.xr.setFramebufferScaleFactor) renderer.xr.setFramebufferScaleFactor(0.92);
+  if (renderer.xr.setFoveation) renderer.xr.setFoveation(1);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -49,18 +52,231 @@ function initSahib() {
   var scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xcfeaf5, 30, 95);
 
+  /* ---------- real 360 place mode (Mohamed, 19 Dec 2026) ----------
+     The place itself only, like a Quest Home environment: a full
+     equirectangular photo sphere (Poly Haven, CC0) and the characters
+     added inside it. No villa, office, tent, furniture or decoration
+     is drawn in this mode; the only floor is an invisible shadow
+     catcher that grounds the characters' feet. Fish Hoek is the
+     default; ?place=secluded|mondello switches the photo and the
+     on-screen button cycles it. ?env=villa restores the old merged
+     tent/villa scene untouched. */
+  var urlParams = new URLSearchParams(window.location.search);
+  var real360Mode = urlParams.get("env") !== "villa";
+  var REAL360_PLACES = [
+    { key: "secluded", label: "Secluded Beach", file: "real360-secluded.jpg", data: "REAL360_SECLUDED_JPG_B64", yaw: Math.PI / 2,
+      light: { sun: 0xfff1d6, sunInt: 3.1, sunPos: [9, 15, 6], hemiSky: 0xbfe6ff, hemiGround: 0xf2ddba, hemiInt: 0.72,
+        fill: 0xcfeaff, fillInt: 0.38, rim: 0x8fe3ef, rimInt: 0.9, exposure: 1.08, shadow: 0.24 } },
+    { key: "mondello", label: "Mondello", file: "real360-mondello.jpg", data: "REAL360_MONDELLO_JPG_B64", yaw: Math.PI,
+      light: { sun: 0xfff6e0, sunInt: 3.45, sunPos: [12, 17, 3], hemiSky: 0xc4ecff, hemiGround: 0xf7e3bc, hemiInt: 0.78,
+        fill: 0xd8f2ff, fillInt: 0.32, rim: 0x9fe8f2, rimInt: 0.75, exposure: 1.05, shadow: 0.28 } },
+    { key: "fishhoek", label: "Fish Hoek", file: "real360-fishhoek.jpg", data: "REAL360_FISHHOEK_JPG_B64", yaw: Math.PI / 2,
+      light: { sun: 0xdfe9f2, sunInt: 1.35, sunPos: [-8, 9, 7], hemiSky: 0xc9d8e4, hemiGround: 0xb8b4a8, hemiInt: 0.95,
+        fill: 0xdde8f0, fillInt: 0.5, rim: 0xaec6d8, rimInt: 0.45, exposure: 1.0, shadow: 0.13 } }
+  ];
+  var real360Idx = 2; /* Fish Hoek default (Mohamed, 19 Dec 2026) */
+  REAL360_PLACES.forEach(function (pl, i) {
+    if (pl.key === urlParams.get("place")) real360Idx = i;
+  });
+  var real360Group = new THREE.Group();
+  real360Group.visible = real360Mode;
+  scene.add(real360Group);
+  var real360Mat = new THREE.MeshBasicMaterial({
+    side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false
+  });
+  var real360Sphere = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 32), real360Mat);
+  real360Sphere.renderOrder = -10;
+  real360Sphere.frustumCulled = false;
+  real360Group.add(real360Sphere);
+  /* invisible floor: shadow only, nothing visible of its own */
+  var real360Floor = new THREE.Mesh(new THREE.CircleGeometry(9, 48),
+    new THREE.ShadowMaterial({ opacity: 0.22 }));
+  real360Floor.rotation.x = -Math.PI / 2;
+  real360Floor.position.y = 0.012;
+  real360Floor.receiveShadow = true;
+  real360Group.add(real360Floor);
+  function loadReal360Place(idx) {
+    real360Idx = ((idx % REAL360_PLACES.length) + REAL360_PLACES.length) % REAL360_PLACES.length;
+    var pl = REAL360_PLACES[real360Idx];
+    var src = window[pl.data] ? "data:image/jpeg;base64," + window[pl.data] : pl.file;
+    new THREE.TextureLoader().load(src, function (tex) {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      if (real360Mat.map) real360Mat.map.dispose();
+      real360Mat.map = tex;
+      real360Mat.needsUpdate = true;
+    }, undefined, function () {
+      showToast("صورة المكان الـ360 ما اتحمّلتش، جرّب تحدّث الصفحة.", 7000);
+    });
+    real360Sphere.rotation.y = pl.yaw;
+    var btn = document.getElementById("place360Btn");
+    if (btn) btn.textContent = "المكان 360: " + pl.label;
+    if (window.__applyReal360Lighting) window.__applyReal360Lighting(pl);
+  }
+  if (real360Mode) {
+    scene.fog = null;
+    loadReal360Place(real360Idx);
+  }
+
+  /* ---------- optional floating screen (closed by default) ----------
+     One Quest-Home-style panel Mohamed can open inside the place:
+     left-controller X button, or the on-screen button. It shows a
+     static tasks/jobs board drawn on a canvas (no external iframe:
+     a cross-origin page such as YouTube cannot be rendered as a
+     texture inside WebXR, so YouTube opens in the Quest browser
+     outside VR instead -- see the YouTube button). A direct video
+     file is separate: ?video=<same-origin or CORS mp4> plays on its
+     own plane via VideoTexture. Closed by default so the place
+     stays clean with no additions. */
+  var screenGroup = new THREE.Group();
+  screenGroup.visible = false;
+  scene.add(screenGroup);
+  var screenCanvas = document.createElement("canvas");
+  screenCanvas.width = 1024; screenCanvas.height = 640;
+  (function drawScreenBoard() {
+    var c = screenCanvas.getContext("2d");
+    c.fillStyle = "#101820"; c.fillRect(0, 0, 1024, 640);
+    c.fillStyle = "#17384a"; c.fillRect(0, 0, 1024, 92);
+    c.fillStyle = "#ffffff"; c.direction = "rtl"; c.textAlign = "right";
+    c.font = "900 44px 'Segoe UI', Tahoma, sans-serif";
+    c.fillText("لوحة رشيدة — المهام والوظائف", 984, 62);
+    c.font = "700 34px 'Segoe UI', Tahoma, sans-serif";
+    var rows = [
+      ["تقديمات اتبعتت", "KBR • Qiddiya • Teef Najd • مدير مشاريع لاندسكيب"],
+      ["مستنية قرارك", "AECC PMO Manager • ASAR PMO Director"],
+      ["الخيمة", "إصلاح حركة الكويست + المكان الحقيقي 360"],
+      ["الشخصيات", "رشيدة الأول، وبعدها باقي البنات بالمعاينة"],
+      ["يوتيوب", "بيفتح في متصفح الكويست بره الـVR"]
+    ];
+    rows.forEach(function (r, i) {
+      var y = 168 + i * 92;
+      c.fillStyle = i % 2 ? "#14222e" : "#182a38";
+      c.fillRect(32, y - 46, 960, 78);
+      c.fillStyle = "#7fd8e8"; c.font = "900 32px 'Segoe UI', Tahoma, sans-serif";
+      c.fillText(r[0], 964, y + 4);
+      c.fillStyle = "#e8f2f8"; c.font = "600 29px 'Segoe UI', Tahoma, sans-serif";
+      c.fillText(r[1], 964, y + 40);
+    });
+  })();
+  var screenTex = new THREE.CanvasTexture(screenCanvas);
+  screenTex.colorSpace = THREE.SRGBColorSpace;
+  screenTex.anisotropy = 8;
+  var screenFrame = new THREE.Mesh(new THREE.BoxGeometry(2.02, 1.31, 0.045),
+    new THREE.MeshBasicMaterial({ color: 0x0b1118 }));
+  screenGroup.add(screenFrame);
+  var screenPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 1.2),
+    new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
+  screenPanel.position.z = 0.028;
+  screenGroup.add(screenPanel);
+  var screenOpen = false, screenBaseY = 1.55;
+  function toggleScreen(force) {
+    screenOpen = force != null ? !!force : !screenOpen;
+    screenGroup.visible = screenOpen;
+    var btn = document.getElementById("screenBtn");
+    if (btn) {
+      btn.textContent = screenOpen ? "اقفلي الشاشة (X)" : "افتحي الشاشة (X)";
+      btn.setAttribute("aria-pressed", screenOpen ? "true" : "false");
+    }
+    if (!screenOpen) return;
+    if (renderer.xr.isPresenting) {
+      var head = new THREE.Vector3(), fwd = new THREE.Vector3();
+      camera.getWorldPosition(head);
+      camera.getWorldDirection(fwd);
+      fwd.y = 0;
+      if (fwd.lengthSq() < 0.001) fwd.set(0, 0, -1);
+      fwd.normalize();
+      screenBaseY = Math.max(1.15, Math.min(1.75, head.y - 0.08));
+      screenGroup.position.set(head.x + fwd.x * 2.25, screenBaseY, head.z + fwd.z * 2.25);
+      screenGroup.lookAt(head.x, screenBaseY, head.z);
+    } else {
+      screenBaseY = 1.6;
+      screenGroup.position.set(0, screenBaseY, 1.55);
+      screenGroup.rotation.set(0, 0, 0);
+    }
+    chirp([880, 1175]);
+  }
+  /* direct video file only (same-origin / CORS mp4), never YouTube */
+  var videoGroup = new THREE.Group();
+  videoGroup.visible = false;
+  scene.add(videoGroup);
+  var directVideo = null;
+  if (urlParams.get("video")) {
+    directVideo = document.createElement("video");
+    directVideo.src = urlParams.get("video");
+    directVideo.loop = true; directVideo.muted = true;
+    directVideo.playsInline = true; directVideo.crossOrigin = "anonymous";
+    var videoTex = new THREE.VideoTexture(directVideo);
+    videoTex.colorSpace = THREE.SRGBColorSpace;
+    var videoFrame = new THREE.Mesh(new THREE.BoxGeometry(2.42, 1.46, 0.045),
+      new THREE.MeshBasicMaterial({ color: 0x0b1118 }));
+    videoGroup.add(videoFrame);
+    var videoPanel = new THREE.Mesh(new THREE.PlaneGeometry(2.32, 1.36),
+      new THREE.MeshBasicMaterial({ map: videoTex, toneMapped: false }));
+    videoPanel.position.z = 0.028;
+    videoGroup.add(videoPanel);
+  }
+  function toggleDirectVideo() {
+    if (!directVideo) {
+      showToast("الفيديو المباشر محتاج ملف فيديو عادي (mp4) على نفس الموقع أو CORS، ويتفتح بـ ?video=رابط-الملف. يوتيوب نفسه بيفتح في متصفح الكويست بره الـVR.", 9000);
+      return;
+    }
+    videoGroup.visible = !videoGroup.visible;
+    if (videoGroup.visible) {
+      if (renderer.xr.isPresenting) {
+        var head = new THREE.Vector3(), fwd = new THREE.Vector3();
+        camera.getWorldPosition(head);
+        camera.getWorldDirection(fwd);
+        fwd.y = 0;
+        if (fwd.lengthSq() < 0.001) fwd.set(0, 0, -1);
+        fwd.normalize();
+        videoGroup.position.set(head.x + fwd.x * 2.6, 1.55, head.z + fwd.z * 2.6);
+        videoGroup.lookAt(head.x, 1.55, head.z);
+      } else {
+        videoGroup.position.set(0, 1.6, 1.2);
+        videoGroup.rotation.set(0, 0, 0);
+      }
+      directVideo.play().catch(function () {});
+    } else {
+      directVideo.pause();
+    }
+  }
+
   var camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 220);
   var dolly = new THREE.Group();
   dolly.add(camera);
   scene.add(dolly);
 
+  /* comfort vignette: darkens only the periphery while stick-moving or
+     snap-turning, which strongly reduces vection/headache in VR */
+  var vignetteCanvas = document.createElement("canvas");
+  vignetteCanvas.width = vignetteCanvas.height = 256;
+  var vctx = vignetteCanvas.getContext("2d");
+  var vgrad = vctx.createRadialGradient(128, 128, 52, 128, 128, 128);
+  vgrad.addColorStop(0, "rgba(0,0,0,0)");
+  vgrad.addColorStop(0.55, "rgba(0,0,0,0)");
+  vgrad.addColorStop(0.82, "rgba(0,0,0,0.42)");
+  vgrad.addColorStop(1, "rgba(0,0,0,0.78)");
+  vctx.fillStyle = vgrad;
+  vctx.fillRect(0, 0, 256, 256);
+  var vignetteMat = new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(vignetteCanvas), transparent: true,
+    opacity: 0, depthTest: false, depthWrite: false, side: THREE.DoubleSide
+  });
+  var vignette = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), vignetteMat);
+  vignette.renderOrder = 999;
+  vignette.frustumCulled = false;
+  vignette.visible = false;
+  scene.add(vignette);
+
   /* manual orbit: drag to look around, pinch / wheel to zoom */
   var orbit = {
     enabled: true,
-    target: new THREE.Vector3(5.8, 1.6, -3.4),
-    tTarget: new THREE.Vector3(5.8, 1.6, -3.4),
-    theta: 0.2, phi: 1.28, radius: 19.5,
-    tTheta: 0.2, tPhi: 1.28, tRadius: 19.5
+    target: real360Mode ? new THREE.Vector3(0, 1.35, -0.4) : new THREE.Vector3(5.8, 1.6, -3.4),
+    tTarget: real360Mode ? new THREE.Vector3(0, 1.35, -0.4) : new THREE.Vector3(5.8, 1.6, -3.4),
+    theta: real360Mode ? 0 : 0.2, phi: real360Mode ? 1.42 : 1.28,
+    radius: real360Mode ? 8.5 : 19.5,
+    tTheta: real360Mode ? 0 : 0.2, tPhi: real360Mode ? 1.42 : 1.28,
+    tRadius: real360Mode ? 8.5 : 19.5
   };
   function updateCamera() {
     orbit.theta += (orbit.tTheta - orbit.theta) * 0.09;
@@ -129,7 +345,22 @@ function initSahib() {
   var rim = new THREE.DirectionalLight(0x7fd8e8, 1.15);
   rim.position.set(-9, 7, -10); scene.add(rim);
   var lanternLight = new THREE.PointLight(0xffa04d, 3, 10, 1.8);
-  lanternLight.position.set(0, 2.3, 0.6); scene.add(lanternLight);
+  lanternLight.position.set(0, 2.3, 0.6); if (real360Mode) lanternLight.intensity = 0; scene.add(lanternLight);
+  /* per-place lighting so characters sit in the photo's light */
+  window.__applyReal360Lighting = function (pl) {
+    if (!real360Mode || !pl || !pl.light) return;
+    var L = pl.light;
+    key.color.set(L.sun); key.intensity = L.sunInt;
+    key.position.set(L.sunPos[0], L.sunPos[1], L.sunPos[2]);
+    hemi.color.set(L.hemiSky); hemi.groundColor.set(L.hemiGround); hemi.intensity = L.hemiInt;
+    fill.color.set(L.fill); fill.intensity = L.fillInt;
+    rim.color.set(L.rim); rim.intensity = L.rimInt;
+    renderer.toneMappingExposure = L.exposure;
+    real360Floor.material.opacity = L.shadow;
+    lanternLight.intensity = 0;
+    renderer.shadowMap.needsUpdate = true;
+  };
+  if (real360Mode) window.__applyReal360Lighting(REAL360_PLACES[real360Idx]);
 
   /* ---------- helpers ---------- */
   function mat(color, rough, metal, extra) {
@@ -225,7 +456,7 @@ function initSahib() {
   }
 
   /* ---------- tropical environment: tent, sea, waterfall, mountains ---------- */
-  var env = new THREE.Group(); scene.add(env);
+  var env = new THREE.Group(); env.visible = !real360Mode; scene.add(env);
   var anim = { palms: [], clouds: [], birds: [], butterflies: [], mists: [], foams: [] };
 
   /* sky dome + sun + stars (stars fade in at night) */
@@ -1106,7 +1337,7 @@ function initSahib() {
     return new THREE.Plane(front.clone().negate(), front.dot(point));
   })();
   var villaReady = false;
-  if (THREE.GLTFLoader) {
+  if (!real360Mode && THREE.GLTFLoader) {
     new THREE.GLTFLoader().load(window.__D[0], function (gltf) {
       gltf.scene.traverse(function (obj) {
         if (!obj.isMesh) return;
@@ -1667,6 +1898,7 @@ function initSahib() {
   })(0);
   function updateWoman(t, dt, mainMode) {
     if (arActive) womanGroup.position.set(1.35, 0, 0.95);
+    else if (real360Mode) womanGroup.position.set(2.45, 0, -2.35);
     else womanGroup.position.set(2.3, 0, 2.2);
     if (!womanMixer) return;
     if (mainMode === "dance") womanPlay(danceClipName, false);
@@ -1924,6 +2156,33 @@ function initSahib() {
       else if (mainMode === "wave") diversePlay(g, "Wave", true);
       else if (t < g.pauseUntil && g.currentName !== "Idle" && g.currentName !== "Wave") diversePlay(g, "Idle", false);
       g.mixer.update(dt * (reduced ? 0.5 : 1));
+    });
+  }
+
+  /* real 360 layout: everyone around the centre at ground level,
+     small strolling loops, nothing spread across a villa/beach set.
+     Rashida stays centre-front; A/B behaviour is untouched. */
+  if (real360Mode) {
+    friends.forEach(function (f, i) {
+      f.baseY = 0;
+      var ring = i % 2 ? 4.6 : 3.4;
+      f.path = { type: "ellipse", cx: 0, cz: -0.4, rx: ring, rz: ring * 0.82 };
+      f.dist = (i / friends.length) * Math.PI * 2 * ring;
+      f.speed = 0.34 + (i % 3) * 0.06;
+      var p0 = { x: Math.cos(f.dist / ring) * ring, z: -0.4 + Math.sin(f.dist / ring) * ring * 0.82 };
+      f.group.position.set(p0.x, 0, p0.z);
+    });
+    aposePath = [[-2.45, -2.2], [-3.3, -0.6], [-2.5, 0.9], [-1.6, -0.7]];
+    aposeGroup.position.set(aposePath[0][0], 0, aposePath[0][1]);
+    diverseGirls.forEach(function (g, i) {
+      var a = (i / diverseGirls.length) * Math.PI * 2 + 0.35;
+      var r = i % 2 ? 5.6 : 4.15;
+      g.def.path = [a - 0.34, a + 0.1, a + 0.4, a + 0.02].map(function (ang, j) {
+        var rr = r + (j % 2 ? 0.55 : -0.35);
+        return [Math.sin(ang) * rr, -0.4 - Math.cos(ang) * rr * 0.85];
+      });
+      g.group.position.set(g.def.path[0][0], 0, g.def.path[0][1]);
+      g.target = 1;
     });
   }
 
@@ -2231,15 +2490,23 @@ function initSahib() {
   function updateNowLine() {
     if (!nowLineEl) return;
     var now = riyadhNow();
-    nowLineEl.textContent = "دلوقتي في الرياض " + now.clock + " — أنا في " +
-      ZONES[currentZone].label + (zoneManual ? " (إنت اللي بعتني هنا)." : " حسب جدول اليوم.");
+    nowLineEl.textContent = real360Mode
+      ? "دلوقتي في الرياض " + now.clock + " — إحنا في المكان الحقيقي 360، الشخصيات بس من غير أي إضافات."
+      : "دلوقتي في الرياض " + now.clock + " — أنا في " +
+        ZONES[currentZone].label + (zoneManual ? " (إنت اللي بعتني هنا)." : " حسب جدول اليوم.");
   }
   function applyZone(zone, announce) {
     summonWalk = null;
     currentZone = zone;
-    mainPos.copy(ZONES[zone].pos());
-    mainBaseY = mainPos.y;
-    mainBaseYaw = ZONES[zone].yaw;
+    if (real360Mode && !arActive) {
+      mainPos.set(0, 0, -1.15);
+      mainBaseY = 0;
+      mainBaseYaw = 0;
+    } else {
+      mainPos.copy(ZONES[zone].pos());
+      mainBaseY = mainPos.y;
+      mainBaseYaw = ZONES[zone].yaw;
+    }
     photoGroup.position.set(mainPos.x, mainBaseY, mainPos.z);
     photoGroup.rotation.y = mainBaseYaw;
     modelGroup.position.set(mainPos.x, mainBaseY, mainPos.z);
@@ -2262,6 +2529,11 @@ function initSahib() {
     orbit.tTarget.copy(target);
   }
   function goPlace(place, announce) {
+    if (real360Mode) {
+      focusCamera(new THREE.Vector3(0, 1.35, -0.4), 0, 1.42, 8.5);
+      if (announce) say("إحنا في المكان الحقيقي 360 يا جعلي، الشخصيات بس حوالين النص من غير فيلا ولا ديكور.");
+      return;
+    }
     setActivePlace(place);
     var portrait = window.innerWidth < window.innerHeight;
     if (place === "all") {
@@ -2299,12 +2571,41 @@ function initSahib() {
   });
   /* she follows the Riyadh day unless Mohamed sent her somewhere himself */
   applyZone(riyadhNow().zone, false);
-  say("أهلًا يا جعلي! دمجنا المشروعين هنا في مساحة الخيمة نفسها: الفيلا على البحر جنب الخيمة، وأنا دلوقتي في " +
-    ZONES[currentZone].label + ". دوس على أي مكان تحت عشان تيجي تشوفني فيه، و«خريطة الشغل والمهام» فيها الشغل كله.");
+  if (real360Mode) {
+    var placesNav = document.querySelector(".places");
+    if (placesNav) placesNav.style.display = "none";
+    var themeBtnEl = document.getElementById("themeBtn");
+    if (themeBtnEl) themeBtnEl.style.display = "none";
+    say("أهلًا يا جعلي! ده مكان حقيقي 360 زي أوضة الكويست بالظبط: المكان بس، وإحنا الشخصيات جواه حوالين النص، من غير فيلا ولا مكتب ولا أي ديكور. الشاشة العائمة مقفولة، دوس X في الدراع الشمال أو زر الشاشة تفتحها.");
+  } else {
+    say("أهلًا يا جعلي! دمجنا المشروعين هنا في مساحة الخيمة نفسها: الفيلا على البحر جنب الخيمة، وأنا دلوقتي في " +
+      ZONES[currentZone].label + ". دوس على أي مكان تحت عشان تيجي تشوفني فيه، و«خريطة الشغل والمهام» فيها الشغل كله.");
+  }
+  var screenBtnEl = document.getElementById("screenBtn");
+  if (screenBtnEl) screenBtnEl.addEventListener("click", function () { toggleScreen(); });
+  var place360BtnEl = document.getElementById("place360Btn");
+  if (place360BtnEl) {
+    if (!real360Mode) place360BtnEl.style.display = "none";
+    place360BtnEl.addEventListener("click", function () {
+      loadReal360Place(real360Idx + 1);
+      say("بدّلنا المكان لـ" + REAL360_PLACES[real360Idx].label + " يا جعلي، نفس الشخصيات ونفس الهدوء.");
+      chirp([740, 988]);
+    });
+  }
+  var youtubeBtnEl = document.getElementById("youtubeBtn");
+  if (youtubeBtnEl) youtubeBtnEl.addEventListener("click", function () {
+    /* WebXR limit, stated plainly: a cross-origin YouTube iframe cannot
+       be drawn as a texture inside VR. YouTube opens in the Quest
+       browser outside VR; it is not a real in-VR screen. */
+    say("يوتيوب ما بيترسمش جوه الـVR يا جعلي، فهنفتحه في متصفح الكويست بره وضع الـVR.");
+    window.open("https://www.youtube.com/", "_blank");
+  });
+  var videoBtnEl = document.getElementById("videoBtn");
+  if (videoBtnEl) videoBtnEl.addEventListener("click", toggleDirectVideo);
   setInterval(function () {
     updateNowLine();
     var scheduled = riyadhNow().zone;
-    if (!zoneManual && scheduled !== currentZone && !renderer.xr.isPresenting) {
+    if (!real360Mode && !zoneManual && scheduled !== currentZone && !renderer.xr.isPresenting) {
       applyZone(scheduled, true);
     }
   }, 45000);
@@ -2355,6 +2656,7 @@ function initSahib() {
   ];
   var themeIdx = 0;
   function applyTheme(t) {
+    if (real360Mode) { lanternLight.intensity = 0; return; }
     skyMat.color.set(t.sky);
     scene.fog.color.set(t.fog);
     hemi.color.set(t.hemiSky); hemi.groundColor.set(t.hemiGround); hemi.intensity = t.hemiInt;
@@ -2406,8 +2708,12 @@ function initSahib() {
   var vrEyeOffset = 0;     /* calibrated dolly lift so the eye sits at EYE_HEIGHT */
   var xrEyeTarget = null;  /* desired head height while calibration settles */
   var xrCalib = null;      /* head-pose sampling: { mode, sum, n } */
-  var xrYaw = 0;           /* right-stick yaw, kept separate from pitch */
-  var xrPitch = 0;         /* right-stick pitch, clamped, with no horizon roll */
+  var xrYaw = 0;           /* right-stick snap-turn yaw */
+  var xrPitch = 0;         /* legacy pitch: eased back to level, never driven */
+  var xrVelocity = new THREE.Vector3();  /* smoothed stick velocity (m/s) */
+  var xrMoveBasisYaw = null; /* heading locked while the stick is held */
+  var xrSnapArmed = true;    /* one snap per flick, re-arms near centre */
+  var xrTurnPulse = 0;       /* brief vignette pulse on snap turn */
   var xrEntering = false;
   var xrPendingMode = null;
   /* AR state */
@@ -2444,6 +2750,10 @@ function initSahib() {
     arActive = true;
     savedMainBaseY = mainBaseY; mainBaseY = 0;
     env.visible = false;               /* tent, sea, mountains, sky, ground: gone */
+    real360Group.visible = false;      /* AR shows Mohamed's real room instead */
+    toggleScreen(false);
+    videoGroup.visible = false;
+    if (directVideo) directVideo.pause();
     savedFog = scene.fog; scene.fog = null;
     scene.background = null;
     renderer.setClearColor(0x000000, 0); /* fully transparent: passthrough room shows */
@@ -2495,7 +2805,9 @@ function initSahib() {
     arAnchor = null;
     if (arHitSource && arHitSource.cancel) { try { arHitSource.cancel(); } catch (e) { /* already gone */ } }
     arHitSource = null;
-    env.visible = true;
+    env.visible = !real360Mode;
+    real360Group.visible = real360Mode;
+    if (real360Mode) scene.fog = null;
     stage.visible = true;
     xrCalib = null;
     if (savedFog) scene.fog = savedFog;
@@ -2608,7 +2920,8 @@ function initSahib() {
         var pressed = !!(gp.buttons[idx] && gp.buttons[idx].pressed);
         var k = key + ":" + idx;
         if (pressed && !arBtnPrev[k]) {
-          if (idx === 4) summonMainWalk();
+          if (idx === 4 && key.indexOf("left") === 0) toggleScreen();
+          else if (idx === 4) summonMainWalk();
           else if (idx === 5) toggleFreeze(true);
           else if (arActive) placeArStage(true);
           else vrReposition();
@@ -2635,7 +2948,7 @@ function initSahib() {
       resetXrView();
       xrEyeTarget = null;
       xrCalib = { mode: "vr", sum: 0, n: 0 };
-      say("أيوه كده! إنت معايا في الخيمة بجد يا جعلي، واقفين قصاد بعض. التحكم زي الألعاب: عصاية الشمال للحركة، وعصاية اليمين لتغيير زاوية الرؤية، والتريجر للسلام والجريب للرقص. زرار A يخليني أمشي أجيلك وأقف قدامك ثابتة الاتجاه، وB يثبتنا كلنا في مكاننا ودوسة تانية تفك التثبيت.");
+      say(real360Mode ? "أيوه كده! إنت معايا في المكان الحقيقي 360 يا جعلي، إحنا الشخصيات بس حوالينك من غير أي إضافات. عصاية الشمال للحركة الهادية، وعصاية اليمين لفات ثابتة مريحة، وX في الدراع الشمال تفتح الشاشة العائمة وتقفلها، وA يخليني أمشي أجيلك، وB يثبتنا كلنا." : "أيوه كده! إنت معايا في الخيمة بجد يا جعلي، واقفين قصاد بعض. التحكم زي الألعاب: عصاية الشمال للحركة، وعصاية اليمين تلفك لفات ثابتة مريحة، والتريجر للسلام والجريب للرقص. زرار A يخليني أمشي أجيلك وأقف قدامك ثابتة الاتجاه، وB يثبتنا كلنا في مكاننا ودوسة تانية تفك التثبيت.");
     }
   });
   renderer.xr.addEventListener("sessionend", function () {
@@ -2825,7 +3138,28 @@ function initSahib() {
   function resetXrView() {
     xrYaw = 0;
     xrPitch = 0;
+    xrVelocity.set(0, 0, 0);
+    xrMoveBasisYaw = null;
+    xrSnapArmed = true;
+    xrTurnPulse = 0;
+    vignetteMat.opacity = 0;
+    vignette.visible = false;
     dolly.quaternion.identity();
+  }
+  var xrCamQuat = new THREE.Quaternion();
+  function updateVignette(dt) {
+    var speedRatio = Math.min(1, xrVelocity.length() / 1.45);
+    xrTurnPulse = Math.max(0, xrTurnPulse - dt * 3.2);
+    var target = Math.min(1, speedRatio * 0.9 + xrTurnPulse * 0.55);
+    vignetteMat.opacity += (target - vignetteMat.opacity) *
+      Math.min(1, dt * (target > vignetteMat.opacity ? 10 : 5));
+    vignette.visible = vignetteMat.opacity > 0.01;
+    if (!vignette.visible) return;
+    camera.getWorldPosition(xrHead);
+    camera.getWorldDirection(xrForward);
+    vignette.position.copy(xrHead).addScaledVector(xrForward, 0.55);
+    camera.getWorldQuaternion(xrCamQuat);
+    vignette.quaternion.copy(xrCamQuat);
   }
   /* Rebuild the view from separate yaw + pitch values (YXZ), pivoting on
      Mohamed's head. Composing one-off axis rotations instead would let a
@@ -2858,9 +3192,13 @@ function initSahib() {
     var curved = Math.pow(scaled, 1.3);
     return { x: x / magnitude * curved, y: y / magnitude * curved };
   }
-  /* Game-style controls in VR, exactly as Mohamed asked:
-     left stick = move (forward/back + strafe, relative to where he looks),
-     right stick = look (left/right turns, up/down changes the view angle).
+  /* Comfort controls in VR (Mohamed reported headache while moving):
+     - right stick = 30-degree SNAP turn per flick, no smooth yaw and no
+       artificial pitch at all (both are top motion-sickness triggers)
+     - left stick = walk at a calm 1.45 m/s max with smoothed accel/decel
+     - heading is locked when the stick is first pushed, so looking around
+       mid-walk does not swing the walking direction
+     - a peripheral vignette fades in while moving/turning
      AR deliberately keeps physical movement through the real room instead. */
   function xrControls(dt) {
     var session = renderer.xr.getSession();
@@ -2880,48 +3218,72 @@ function initSahib() {
       else if (!right) right = gp;
     });
 
-    /* right stick first, so movement below follows the newest view angle */
+    /* snap turn first, so movement follows the newest facing */
     var look = stickVector(right);
-    if (look && (look.x || look.y)) {
-      xrYaw -= look.x * 2.25 * dt;          /* push right: view turns right */
-      xrYaw = Math.atan2(Math.sin(xrYaw), Math.cos(xrYaw));
-      xrPitch = THREE.MathUtils.clamp(
-        xrPitch - look.y * 1.55 * dt, -1.15, 1.15);  /* push up: look up */
+    if (look) {
+      if (Math.abs(look.x) < 0.35) xrSnapArmed = true;
+      else if (xrSnapArmed && Math.abs(look.x) > 0.65) {
+        xrSnapArmed = false;
+        var snap = (look.x > 0 ? -1 : 1) * Math.PI / 6;  /* push right: turn right 30 deg */
+        xrYaw = Math.atan2(Math.sin(xrYaw + snap), Math.cos(xrYaw + snap));
+        if (xrMoveBasisYaw !== null) xrMoveBasisYaw += snap;
+        xrTurnPulse = 1;
+        applyXrViewAroundHead();
+      }
+    }
+    if (xrPitch !== 0) {           /* settle any legacy pitch back to level */
+      xrPitch += (0 - xrPitch) * Math.min(1, dt * 4);
+      if (Math.abs(xrPitch) < 0.001) xrPitch = 0;
       applyXrViewAroundHead();
     }
 
     var move = stickVector(left);
+    var desired = xrDelta.set(0, 0, 0);   /* reused as desired velocity */
     if (move && (move.x || move.y)) {
-      camera.getWorldDirection(xrForward);
-      xrForward.y = 0;
-      if (xrForward.lengthSq() < 0.0025) {
-        /* looking almost straight up/down: fall back to the stick-turned facing */
-        xrForward.set(-Math.sin(xrYaw), 0, -Math.cos(xrYaw));
-      } else {
-        xrForward.normalize();
+      if (xrMoveBasisYaw === null) {
+        camera.getWorldDirection(xrForward);
+        xrForward.y = 0;
+        xrMoveBasisYaw = xrForward.lengthSq() < 0.0025
+          ? xrYaw
+          : Math.atan2(-xrForward.x, -xrForward.z);
       }
+      xrForward.set(-Math.sin(xrMoveBasisYaw), 0, -Math.cos(xrMoveBasisYaw));
       xrRight.crossVectors(xrForward, Y_AXIS);
-      xrDelta.set(0, 0, 0)
-        .addScaledVector(xrForward, -move.y)  /* push up: walk forward */
-        .addScaledVector(xrRight, move.x)     /* push right: strafe right */
-        .multiplyScalar(2.6 * dt);
-
+      var fwdAmt = -move.y;               /* push up: walk forward */
+      if (fwdAmt < 0) fwdAmt *= 0.7;      /* backing up is slower */
+      desired.addScaledVector(xrForward, fwdAmt)
+        .addScaledVector(xrRight, move.x * 0.75)  /* strafing is slower */
+        .multiplyScalar(1.45);
+      if (desired.length() > 1.45) desired.setLength(1.45);
+    }
+    /* smooth acceleration / deceleration instead of instant start-stop */
+    var rate = desired.lengthSq() > 0.0001 ? 4.2 : 6.0;
+    xrVelocity.lerp(desired, 1 - Math.exp(-dt * rate));
+    if (desired.lengthSq() <= 0.0001 && xrVelocity.length() < 0.04) {
+      xrVelocity.set(0, 0, 0);
+      xrMoveBasisYaw = null;
+    }
+    if (xrVelocity.lengthSq() > 0.000001) {
+      var step = desired.copy(xrVelocity).multiplyScalar(dt);
       /* keep his head on/around the island without snapping him back if he
          has physically stepped outside the boundary in roomscale */
       camera.getWorldPosition(xrHead);
-      var centerX = 3, centerZ = -4, radiusX = 23, radiusZ = 17;
+      var centerX = real360Mode ? 0 : 3, centerZ = real360Mode ? -0.4 : -4;
+      var radiusX = real360Mode ? 7 : 23, radiusZ = real360Mode ? 7 : 17;
       var currentNorm = Math.pow((xrHead.x - centerX) / radiusX, 2) +
         Math.pow((xrHead.z - centerZ) / radiusZ, 2);
-      var targetX = xrHead.x + xrDelta.x, targetZ = xrHead.z + xrDelta.z;
+      var targetX = xrHead.x + step.x, targetZ = xrHead.z + step.z;
       var targetNorm = Math.pow((targetX - centerX) / radiusX, 2) +
         Math.pow((targetZ - centerZ) / radiusZ, 2);
       if (currentNorm <= 1 && targetNorm > 1) {
         var boundaryScale = 1 / Math.sqrt(targetNorm);
-        xrDelta.x = centerX + (targetX - centerX) * boundaryScale - xrHead.x;
-        xrDelta.z = centerZ + (targetZ - centerZ) * boundaryScale - xrHead.z;
+        step.x = centerX + (targetX - centerX) * boundaryScale - xrHead.x;
+        step.z = centerZ + (targetZ - centerZ) * boundaryScale - xrHead.z;
+        xrVelocity.multiplyScalar(0.4);   /* bleed speed at the boundary */
       }
-      dolly.position.add(xrDelta);
+      dolly.position.add(step);
     }
+    updateVignette(dt);
   }
   /* measure the real head pose and lift the dolly so Mohamed's eye sits at
      EYE_HEIGHT whatever reference space the browser actually granted */
@@ -2954,7 +3316,7 @@ function initSahib() {
     xrCalib = { mode: "vr", sum: 0, n: 0 };
     waveStart = elapsed;
     waveUntil = Math.max(waveUntil, elapsed + 2.2);
-    say("أهو، رجعت واقف قدام الخيمة تاني يا جعلي، والفيلا على يمينك: المكتب تحت والشقة فوق.");
+    say(real360Mode ? "أهو، رجعت واقف في نص المكان تاني يا جعلي، وإحنا حواليك." : "أهو، رجعت واقف قدام الخيمة تاني يا جعلي، والفيلا على يمينك: المكتب تحت والشقة فوق.");
     chirp([880, 1175]);
   }
 
@@ -2984,7 +3346,7 @@ function initSahib() {
     var w = window.innerWidth, h = window.innerHeight;
     if (!framedOnce) {
       framedOnce = true;
-      if (w < h) {
+      if (w < h && !real360Mode) {
         /* portrait cannot hold tent + villa side by side: open on the
            villa front with the office and apartment showing through glass */
         orbit.tTarget.copy(villaPoint(-0.5, 2.6, -3));
@@ -3223,8 +3585,9 @@ function initSahib() {
     updateDiverseGirls(t, dt, mainMode);
     }
 
-    /* living environment (hidden in AR, so skip its animation there) */
-    if (!arActive) {
+    if (screenOpen) screenGroup.position.y = screenBaseY + Math.sin(t * 1.1) * 0.018;
+    /* living environment (hidden in AR and in the clean 360 place) */
+    if (!arActive && !real360Mode) {
     fallTex.offset.y -= dt * 0.85;
     fallTex2.offset.y -= dt * 1.3;
     seaTex.offset.x += dt * 0.006;
@@ -3279,7 +3642,7 @@ function initSahib() {
     }
 
     frameCount++;
-    if (frameCount % 4 === 0) renderer.shadowMap.needsUpdate = true;
+    if (frameCount % 6 === 0) renderer.shadowMap.needsUpdate = true;  /* steadier XR frame rate */
     if (arActive) {
       processArFrame(frame);
       pollXrButtons();
