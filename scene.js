@@ -1397,7 +1397,7 @@ function initSahib() {
      skin and hair, strolling around the tent, waterfall and sea. */
   var modelGroup = new THREE.Group();
   modelGroup.position.set(0, 0, 0.2);
-  modelGroup.visible = false;        /* photo mode is the default */
+  modelGroup.visible = real360Mode;  /* saved Rashida shows once loaded in real360 */
   stage.add(modelGroup);
   var modelBlobShadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32),
     new THREE.MeshBasicMaterial({ map: dotTex, color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false }));
@@ -1468,7 +1468,7 @@ function initSahib() {
       }
     });
     modelReady = true;
-    setModelStatus("موديل نَوش الكيرفي جاهز",
+    setModelStatus("موديل رشيدة المحفوظ جاهز",
       "ready", true);
     modelPlay("Idle", false);
     nextIdleVariantAt = elapsed + 11;
@@ -1542,7 +1542,7 @@ function initSahib() {
      flutter (hair side) in the vertex shader; an additive halo copy and a
      floor ring give the hologram touch. The front plane casts the real
      silhouette shadow in the tent and in AR. */
-  var charMode = "photo";           /* "photo" (default) | "3d" */
+  var charMode = real360Mode ? "3d" : "photo"; /* saved Rashida 3D is main in real360; hologram toggle remains */
   /* where Rashida is in the merged project, and what she wears there:
      office downstairs in the secretary outfit, apartment upstairs in the
      white pajama with pink bows at night, beach after work in the beige
@@ -1554,6 +1554,7 @@ function initSahib() {
   var zoneManual = false;           /* Mohamed sent her somewhere himself */
   var photoGroup = new THREE.Group();
   photoGroup.position.set(0, 0, 0.2);
+  photoGroup.visible = !real360Mode;
   stage.add(photoGroup);
   var photoInner = new THREE.Group();
   photoGroup.add(photoInner);
