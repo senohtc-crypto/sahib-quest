@@ -1716,6 +1716,7 @@ function initSahib() {
      shadows, so nine of them stay light on the Quest GPU. */
   var friends = [];
   var namiFriend = null; /* Nami: realistic 3D model replaces her hologram */
+  var robinFriend = null; /* Robin: realistic 3D model replaces her hologram */
   var friendMats = [];
   var friendTime = { value: 0 };
   function animeMaterial(tex, glowColor, phase) {
@@ -1810,10 +1811,11 @@ function initSahib() {
       walkPhase: Math.random() * 6, pauseUntil: 0,
       nextPause: 7 + friends.length * 3.1, heading: 0, facing: null, yaw: 0, phase: def.phase };
     friends.push(friendObj);
-    if (def.model3d) namiFriend = friendObj;
+    if (def.model3d === "nami") namiFriend = friendObj;
+    if (def.model3d === "robin") robinFriend = friendObj;
   }
   /* Nami (One Piece): turquoise bikini, straw hat, loops around the tent */
-  addFriend({ name: "نامي", role: "الملفات المحفوظة", zone: "beach", model3d: true, src: window.__D[6], side: window.__D[7], back: window.__D[8], aspect: 0.400, sideAspect: 0.342, backAspect: 0.422, height: 1.66, glow: 0xffa04d, phase: 0.0 },
+  addFriend({ name: "نامي", role: "الملفات المحفوظة", zone: "beach", model3d: "nami", src: window.__D[6], side: window.__D[7], back: window.__D[8], aspect: 0.400, sideAspect: 0.342, backAspect: 0.422, height: 1.66, glow: 0xffa04d, phase: 0.0 },
     { type: "ellipse", cx: 0, cz: -0.6, rx: 5.9, rz: 2.7 }, 0.62, 13.5);
   /* Hinata: platforms watch, upstairs in the apartment */
   addFriend({ name: "هيناتا", role: "متابعة المنصات", zone: "home", baseY: VILLA_UPPER_Y * VILLA.scale, src: window.__D[9], side: window.__D[10], back: window.__D[11], aspect: 0.452, sideAspect: 0.279, backAspect: 0.463, height: 1.60, glow: 0xb79cff, phase: 1.3 },
@@ -1822,7 +1824,7 @@ function initSahib() {
   addFriend({ name: "إرزا", role: "خريطة الشغل", zone: "beach", src: window.__D[12], side: window.__D[13], back: window.__D[14], aspect: 0.373, sideAspect: 0.316, backAspect: 0.382, height: 1.68, glow: 0xff5f6d, phase: 2.6 },
     { type: "line", points: [[6.4, -2.6], [7.0, 0.6], [6.2, 3.8], [4.8, 6.4]] }, 0.66, 3.4);
   /* Nico Robin (One Piece): royal-blue bikini, wide loop around the tent */
-  addFriend({ name: "نيكو روبين", role: "القراءة والأرشيف", zone: "beach", src: window.__D[15], side: window.__D[16], back: window.__D[17], aspect: 0.450, sideAspect: 0.366, backAspect: 0.444, height: 1.72, glow: 0x5f8dff, phase: 3.9 },
+  addFriend({ name: "نيكو روبين", role: "القراءة والأرشيف", zone: "beach", model3d: "robin", src: window.__D[15], side: window.__D[16], back: window.__D[17], aspect: 0.450, sideAspect: 0.366, backAspect: 0.444, height: 1.72, glow: 0x5f8dff, phase: 3.9 },
     { type: "ellipse", cx: 0, cz: 0.4, rx: 7.8, rz: 3.4 }, 0.58, 6.0);
   /* Boa Hancock (One Piece): purple bikini, tallest, promenades the shoreline */
   addFriend({ name: "بوا هانكوك", role: "التواصل والعلاقات", zone: "beach", src: window.__D[18], side: window.__D[19], back: window.__D[20], aspect: 0.494, sideAspect: 0.290, backAspect: 0.496, height: 1.78, glow: 0xc77dff, phase: 5.2 },
@@ -2049,6 +2051,57 @@ function initSahib() {
     parseGlbB64("NAMI_GLB_B64", function (gltf) {
       installNami(gltf.scene, gltf.animations);
     }, function (err) { console.warn("[nami] model failed to load, hologram stays", err); });
+  })(0);
+
+  /* ---------- Robin: realistic 3D model instead of her hologram ----------
+     Mohamed approved Robin (Rodin) on 22 Dec 2026 after preview.
+     She keeps her hologram friend's wide loop around the tent and in
+     AR, walks/waves/dances with the crew, and freezes with the B
+     button like everyone else. Her hologram views stay as the
+     fallback until the model loads, and if it ever fails. */
+  var robinMixer = null, robinActions = {}, robinCurrent = null, robinCurrentName = "";
+  function robinPlay(name, once) {
+    if (!robinMixer || !robinActions[name]) return;
+    if (robinCurrentName === name && robinCurrent && robinCurrent.isRunning()) return;
+    var next = robinActions[name];
+    next.reset();
+    next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+    next.clampWhenFinished = !!once;
+    next.setEffectiveWeight(1);
+    next.fadeIn(0.35);
+    next.play();
+    if (robinCurrent && robinCurrent !== next) robinCurrent.fadeOut(0.35);
+    robinCurrent = next;
+    robinCurrentName = name;
+  }
+  function installRobin(model, clips) {
+    if (!robinFriend) return;
+    model.position.y = 0.02;
+    model.traverse(function (obj) {
+      if (!obj.isMesh) return;
+      obj.castShadow = true;
+      obj.frustumCulled = false;
+      var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach(function (m) { if (m && "envMapIntensity" in m) m.envMapIntensity = 0.55; });
+    });
+    robinFriend.inner.add(model);
+    robinFriend.views.forEach(function (v) { v.mesh.visible = false; v.glow.visible = false; });
+    robinFriend.ring.visible = false;
+    robinMixer = new THREE.AnimationMixer(model);
+    clips.forEach(function (clip) { robinActions[clip.name] = robinMixer.clipAction(clip); });
+    robinMixer.addEventListener("finished", function (e) {
+      if (e.action.getClip().name === "Wave") robinPlay("Idle", false);
+    });
+    robinPlay("Idle", false);
+  }
+  (function loadRobin(tries) {
+    if (!window.ROBIN_GLB_B64 || !THREE.GLTFLoader) {
+      if (tries < 40) setTimeout(function () { loadRobin(tries + 1); }, 300);
+      return;
+    }
+    parseGlbB64("ROBIN_GLB_B64", function (gltf) {
+      installRobin(gltf.scene, gltf.animations);
+    }, function (err) { console.warn("[robin] model failed to load, hologram stays", err); });
   })(0);
 
 
@@ -3417,20 +3470,21 @@ function initSahib() {
     if (f.facing == null) f.facing = wantFacing;
     var dfacing = ((wantFacing - f.facing) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
     f.facing += dfacing * Math.min(1, dt * (walking ? 3.2 : 4.5));
-    if (f === namiFriend && namiMixer) {
-      /* real 3D Nami: face her heading (or Mohamed to wave/dance),
+    if ((f === namiFriend && namiMixer) || (f === robinFriend && robinMixer)) {
+      /* real 3D Nami/Robin: face her heading (or Mohamed to wave/dance),
          no hologram crossfade/tilt/flip, clips do the moving */
+      var isRobin = f === robinFriend;
       f.inner.rotation.y = f.facing;
       f.inner.rotation.z = 0;
       f.inner.scale.set(1, 1, 1);
       f.group.position.y = f.baseY || 0;
       f.shadow.scale.set(1.2, 0.8, 1);
       f.shadow.material.opacity = arActive ? 0.45 : 0.3;
-      if (walking) namiPlay("Walk", false);
-      else if (dancing) namiPlay(danceClipName, false);
-      else if (waving) namiPlay("Wave", true);
-      else namiPlay("Idle", false);
-      namiMixer.update(dt * (reduced ? 0.5 : 1));
+      if (walking) (isRobin ? robinPlay : namiPlay)("Walk", false);
+      else if (dancing) (isRobin ? robinPlay : namiPlay)(danceClipName, false);
+      else if (waving) (isRobin ? robinPlay : namiPlay)("Wave", true);
+      else (isRobin ? robinPlay : namiPlay)("Idle", false);
+      (isRobin ? robinMixer : namiMixer).update(dt * (reduced ? 0.5 : 1));
       return;
     }
     var relYaw = ((wantYaw - f.facing) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
